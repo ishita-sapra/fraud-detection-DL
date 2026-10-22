@@ -12,3 +12,4 @@ report/*.out
 report/*.bbl
 report/*.blg
 results_smoke/
+results/full_run_stdout.txt

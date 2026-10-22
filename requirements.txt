@@ -1,0 +1,15 @@
+torch>=2.3
+torchvision
+timm>=1.0
+zxing-cpp
+qrcode[pil]
+opencv-python-headless
+kagglehub
+pandas
+pyarrow
+scikit-learn
+matplotlib
+tqdm
+pillow
+requests
+nbformat
