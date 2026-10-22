@@ -65,3 +65,43 @@ Dated record of decisions, findings and issues. Newest entries are at the bottom
   - *Kaggle-clean* is the main test of hypothesis H (fusion vs single modality).
   - *BanglaQR* provides the payment-specific evaluation, zero-shot transfer and the hard and neutralised splits.
   - *CIC-Trap4Phish* is deferred to iteration 2: it needs a registration form and is about 1M images.
+
+### Literature review format
+- At the user's request, the review was converted to LaTeX and rewritten in a plain, single-column style: `report/literature_review.tex` and `.pdf`, with the shared bibliography in `report/refs.bib`.
+- All five team members are listed as authors.
+- The final report will use the same plain style.
+
+### Implementation (src/qrfraud)
+- **Data:** data is kept outside OneDrive at `~/qrfraud_data`, via the `QRF_DATA` setting.
+  - Images are cached as uint8 224×224 memmaps.
+  - Batches are sliced directly from the memmap. No DataLoader workers are used, which avoids Colab's 2-CPU bottleneck.
+- **Kaggle-clean:**
+  - 632,508 source URLs → 616,590 after removing scheme and `www.`, keeping printable ASCII of length 4–200, dropping strings that appear under both labels, and deduplicating.
+  - 20k per class are sampled and rendered with ECC M, auto version, box 4 and border 4.
+  - Sanity check (char 1–4-gram LR, 40k URLs): AUC 0.998 on raw URLs vs **0.975 after normalisation**. The clean task is realistic and not saturated.
+- **BanglaQR-neutral:**
+  - All 3,750 malicious test payloads were neutralised, with 0 skipped:
+    - URL injection: real phishing URLs (12–25 characters) from the Kaggle URL list;
+    - redirection: each changed field is copied from a random benign train merchant of the same provider.
+  - The CRC is recomputed, the images re-rendered with v11/M/10/4, and each image decoded back to verify it.
+  - The rule "example.test OR 9999/7777/8888/DEAD" falls from 100% to 51% accuracy, which is chance.
+- **Models:**
+  - M1 ResNet-18 (timm `resnet18.a1_in1k`);
+  - M2 ViT-S/16 (`vit_small_patch16_224.augreg_in21k_ft_in1k`; ViT-B/16 was too heavy for the time budget);
+  - M3 char-level Transformer (4 layers, d=128, 4 heads, max length 384, CLS pooling);
+  - M4 late fusion: each encoder projected to 256 with LayerNorm, concatenated, then MLP(512→256→1).
+  - M4 can zero either modality's embedding at test time, for the ablation.
+- **Training:**
+  - AdamW (wd 0.05), 5% warmup then cosine decay, gradient clipping at 1.0.
+  - The weights with the best validation AUC are kept.
+  - Light on-GPU augmentation: ±3° rotation, ±4% scale, ±3% shift, blur, contrast and noise.
+- **Baselines:** char n-gram LR (payload); pixel LR on 96×96 images (Trad & Chehab-style); length+QR-version LR (structure proxy).
+- **Smoke test:** the whole pipeline (E1–E6 plus plots) runs end-to-end on MPS in about 4 minutes.
+- **Throughput on MPS (M3 Pro):** ResNet-18 about 150 img/s, ViT-S about 55 img/s while training.
+- **Decision (user):** run the `fast` profile (full data, 1 seed) locally on the Mac. The Colab notebook is kept for reproducibility.
+
+### Full data preparation (fast profile)
+- BanglaQR: 50,000 rows, 0% decode failures. Pair-grouped split 35,000/7,500/7,500, with the leak assertion passing.
+- BanglaQR-neutral: 7,500 test rows (3,750 pairs).
+- Kaggle-raw: 40,000 rows (20k/20k), 0% decode failures, split 28k/6k/6k.
+- Kaggle-clean: 40,000 rows, split 28k/6k/6k.
