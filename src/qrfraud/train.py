@@ -51,16 +51,24 @@ def make_split(man: pd.DataFrame, imgs: np.ndarray, mask, tok: CharTokenizer) ->
                  sub.label.to_numpy(np.float32), sub.reset_index(drop=True))
 
 
-def batches(split: Split, bs: int, shuffle: bool, rng: np.random.Generator | None = None):
+def batches(split: Split, bs: int, shuffle: bool, rng: np.random.Generator | None = None,
+            need_images: bool = True):
+    """Yield (img uint8 [B,1,H,W], ids [B,L'], y). Token ids are trimmed to the longest
+    sequence in the batch (padding is masked, so this only saves compute); images are
+    skipped for payload-only models."""
     order = rng.permutation(len(split)) if shuffle else np.arange(len(split))
     for i in range(0, len(order), bs):
         j = order[i:i + bs]
-        r = split.rows[j]
-        srt = np.argsort(r)                       # sequential memmap reads
-        img = np.empty((len(j),) + split.images.shape[1:], np.uint8)
-        img[srt] = split.images[r[srt]]
-        yield (torch.from_numpy(img).unsqueeze(1), torch.from_numpy(split.ids[j]),
-               torch.from_numpy(split.y[j]))
+        ids = split.ids[j]
+        ids = ids[:, : max(1, int((ids != 0).sum(1).max()))]
+        if need_images:
+            r = split.rows[j]
+            srt = np.argsort(r)                   # sequential memmap reads
+            img = np.empty((len(j),) + split.images.shape[1:], np.uint8)
+            img[srt] = split.images[r[srt]]
+        else:
+            img = np.zeros((len(j), 1, 1), np.uint8)
+        yield torch.from_numpy(img).unsqueeze(1), torch.from_numpy(ids), torch.from_numpy(split.y[j])
 
 
 def _param_groups(model: nn.Module, lr: float, lr_img: float, wd: float):
@@ -76,7 +84,8 @@ def predict(model, split: Split, bs: int = 256, device=None, return_emb: bool = 
     device = device or get_device()
     model.eval().to(device)
     probs, embs = [], []
-    for img, ids, _ in batches(split, bs, shuffle=False):
+    need = getattr(model, "modality", "") != "payload"
+    for img, ids, _ in batches(split, bs, shuffle=False, need_images=need):
         img = img.to(device, non_blocking=True).float().div_(255)
         ids = ids.to(device, non_blocking=True)
         with torch.autocast(device.type, dtype=torch.float16, enabled=device.type == "cuda"):
@@ -112,7 +121,7 @@ def fit(model: nn.Module, train: Split, val: Split, epochs: int, bs: int = 128,
     for ep in range(1, epochs + 1):
         model.train()
         t0, tot, n = time.time(), 0.0, 0
-        for img, ids, y in batches(train, bs, shuffle=True, rng=rng):
+        for img, ids, y in batches(train, bs, shuffle=True, rng=rng, need_images=uses_image):
             img = img.to(device, non_blocking=True).float().div_(255)
             ids, y = ids.to(device, non_blocking=True), y.to(device, non_blocking=True)
             if aug and uses_image:

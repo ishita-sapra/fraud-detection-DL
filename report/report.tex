@@ -1,0 +1,260 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs,tabularx,array,enumitem,parskip,url,graphicx,float,xcolor}
+\usepackage[hidelinks]{hyperref}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\setlist{itemsep=2pt,topsep=4pt}
+\graphicspath{{../results/figures/}}
+\newcommand{\tabdir}{../results/tables}
+\newcommand{\RES}[1]{\textcolor{red}{[#1]}}  % placeholder until results are in
+
+\title{Iteration 1 Report\\[4pt]
+\large Multimodal Deep Learning for Payment QR Code Fraud Detection}
+\author{Twisha Agrawal \and Anvita Ghosh \and Sana Arora \and Roshni Rai \and Ishita Sapra\\[4pt]
+\small Deep Learning Course Project, Plaksha University}
+\date{October 2026}
+
+\begin{document}
+\maketitle
+
+\section*{Summary}
+\RES{to be written once results are in}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{The problem and our questions}
+
+Payment QR codes are everywhere, and so is fraud against them. A fraudster can print a sticker over a shop's QR code so that customers pay the fraudster instead. A malicious QR code can also send people to a phishing site.
+
+Our proposal splits QR fraud into three problems of increasing difficulty:
+\begin{enumerate}[label=(\Alph*)]
+  \item detecting a visually tampered QR image;
+  \item detecting a QR code whose decoded link is a phishing URL (``quishing'');
+  \item detecting a legitimate-looking \emph{payment} QR code whose payload has been changed to send money to the wrong person.
+\end{enumerate}
+We target (C), and use (A) and (B) as baselines and as a source of pretraining data.
+
+\textbf{Main question.} Does a model that looks at \emph{both} the QR image and the decoded payment payload detect fraudulent payment QR codes better than a model that looks at only one of them?
+
+\textbf{Secondary question.} How much of the signal in existing quishing datasets can be recovered from the image alone, and how much needs the decoded payload?
+
+\textbf{Hypothesis H.} A late-fusion model (CNN/ViT image encoder plus Transformer payload encoder) will beat both single-modality models, because tampering and redirection leave partly independent clues in the pixels and in the payload.
+
+%=====================================================================
+\section{What we did in iteration 1}
+
+\begin{enumerate}
+  \item \textbf{Literature review.} We read four key papers in full and eight others. The full review is in a separate document (\texttt{literature\_review.pdf}); Section~\ref{sec:lit} summarises it.
+  \item \textbf{Dataset audit.} We inspected the datasets before training on them. Both datasets we planned to use turned out to leak their labels through generator artifacts (Section~\ref{sec:audit}).
+  \item \textbf{Fixing the data.}
+  \begin{itemize}
+    \item We rebuilt a clean version of the Kaggle dataset from its source URL list.
+    \item We built a \emph{neutralised} BanglaQR test set, with the artifacts removed and the images re-rendered.
+    \item We added splits that hold out one attack type or one provider.
+  \end{itemize}
+  \item \textbf{Models.} We implemented the four models from the proposal (M1 CNN, M2 ViT, M3 payload Transformer, M4 fusion) and three classical baselines.
+  \item \textbf{Experiments.} We ran six experiments (E1--E6) covering every comparison in the proposal's evaluation plan.
+\end{enumerate}
+
+All code, logs and results are in the project repository. \texttt{docs/worklog.md} records every decision with its date and evidence.
+
+%=====================================================================
+\section{Literature review in brief}\label{sec:lit}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{p{3.3cm}p{3.4cm}p{2.6cm}Y}
+\toprule
+Paper & Input used & Best result & Main limitation for us \\
+\midrule
+CIC-Trap4Phish~\cite{nejati2026cic} & Image (CNN) \emph{or} decoded URL (BERT family), separately & CNN F1 0.883; URL F1 0.993 & Modalities never fused \\
+Trad \& Chehab~\cite{trad2025quishing} & Pixels only (classical ML) & AUC 0.913 & Small, clean renders; no deep models \\
+QR\"{\i}S~\cite{akram2025qris} & 24 structural features of the QR grid & AUC 0.912 & Version feature mostly encodes URL length \\
+BanglaQR-Quish~\cite{tahmid2026banglaqr} & Dataset only (payment payloads) & --- & No baseline published; artifacts (our audit) \\
+MultiPhishNet~\cite{khalifa2025multiphishnet} & URL text + webpage HTML & AUC 0.995 & ``Multimodal'' means text + HTML, not QR image + payload \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The review leads to four conclusions:
+\begin{itemize}
+  \item \textbf{No published work fuses the QR image with the decoded payload.} Our main idea is therefore new.
+  \item \textbf{The payload is far more informative than the image.} Image-only models mostly pick up how the payload's length and characters are laid out in the QR grid.
+  \item \textbf{Payment-payload fraud and cross-dataset transfer are unstudied.}
+  \item \textbf{No paper checks its benchmark for label leakage.}
+\end{itemize}
+
+%=====================================================================
+\section{Data}
+
+\subsection{Datasets}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{lp{2.2cm}p{2.6cm}Y}
+\toprule
+Name & Size used & Source & Role \\
+\midrule
+Kaggle-raw & 40k (20k/20k) & Kaggle QR set~\cite{malibari2022kaggle} & Reproduce prior work; show the leak \\
+Kaggle-clean & 40k (20k/20k) & Rebuilt from the Kaggle URL list~\cite{malibari2022urls} & \textbf{Main test of hypothesis H} \\
+BanglaQR & 50k (25k pairs) & Mendeley~\cite{tahmid2026banglaqr} & Payment-specific fraud \\
+BanglaQR-neutral & 7.5k (test only) & Built by us from the BanglaQR test pairs & Do models learn fraud or artifacts? \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+CIC-Trap4Phish~\cite{nejati2026cic} is deferred to iteration 2. It requires a registration form and is about 1 million images, which did not fit the three-day timeline.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{fig_samples}
+\caption{One benign and one malicious example from each dataset, as the models see them (224$\times$224, grayscale).}
+\end{figure}
+
+\subsection{What the audit found}\label{sec:audit}
+
+\paragraph{Kaggle QR set.} The QR codes do not contain plain URLs. Each one contains a printed row of a pandas table, for example
+\begin{center}\small
+\texttt{55442\ \ \ \ https://www.people.famouswhy.com/category/nhl\_...}\ \ \texttt{Name: url, dtype: object}
+\end{center}
+This creates two giveaways:
+\begin{itemize}
+  \item \textbf{The row number is part of every code.} Benign codes carry numbers from 0 to 99,959, and malicious codes from 316,263 upwards. Benign numbers have at most five digits and malicious numbers have six, so the digit count alone separates the classes (Figure~\ref{fig:leak}).
+  \item \textbf{The URL prefix differs.} 100\% of benign URLs start with \texttt{https://www.}, compared with 0.4\% of malicious ones.
+\end{itemize}
+About half of the URLs are also cut off with ``\texttt{...}''.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{fig_kaggle_leak}
+\caption{The row index embedded in Kaggle QR payloads: the two classes do not overlap at all.}
+\label{fig:leak}
+\end{figure}
+
+\paragraph{BanglaQR-Quish.} Every malicious code is generated from exactly one benign code, so we compared each pair field by field:
+\begin{itemize}
+  \item \textbf{URL injection} always replaces the provider field (\texttt{26.00}, e.g.\ \texttt{com.bkash}) with \url{https://pay.example.test} or \url{https://wallet.example.test}.
+  \item \textbf{Payment redirection} rewrites the account and reference fields, and every new value starts with a fixed marker: \texttt{9999}, \texttt{7777}, \texttt{8888} or \texttt{DEAD}.
+\end{itemize}
+Two string rules (``contains \texttt{example.test}'' or ``contains \texttt{9999}'') classify 99.9\% of codes correctly. We also found that re-rendering a payload with the dataset's stated settings reproduces its image \emph{pixel for pixel}. The image therefore contains no information beyond the payload.
+
+\subsection{What we built to fix it}
+
+\paragraph{Kaggle-clean.}
+\begin{enumerate}
+  \item Start from the 632,508 source URLs.
+  \item Strip \texttt{http(s)://} and \texttt{www.} from \emph{every} URL.
+  \item Keep printable URLs of 4--200 characters.
+  \item Drop strings that appear with both labels, then remove duplicates. This leaves 616,590 URLs.
+  \item Sample 20k per class.
+  \item Render new QR codes (error correction M, version chosen automatically).
+\end{enumerate}
+As a check, a character $n$-gram classifier drops from AUC 0.998 on raw URLs to 0.975 on cleaned URLs. The task is still learnable but no longer trivial.
+
+\paragraph{BanglaQR-neutral.} For every malicious code in the test split:
+\begin{itemize}
+  \item \emph{URL injection:} we replace the placeholder link with a real phishing URL.
+  \item \emph{Redirection:} we copy each field the attack changed from a different, real benign merchant of the same provider. This mimics redirection to someone else's genuine account.
+\end{itemize}
+We then recompute the checksum, re-render the image with the original settings, and decode it back to verify. The benign partner codes are kept unchanged. All 3,750 malicious codes were converted. On this set the two string rules fall from 100\% to 51\% accuracy, which is chance.
+
+\paragraph{Splits.}
+\begin{itemize}
+  \item All splits are 70/15/15.
+  \item In BanglaQR, a benign code and its malicious twin always land in the same split. An assertion in the code checks this on every run.
+  \item For the generalisation tests we also hold out one attack type (E5) or one provider (E6) entirely.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig_dataset_lengths}
+\caption{Payload length by class (left, middle) and the QR version chosen automatically for Kaggle-clean (right). Longer URLs need bigger QR codes, so the version partly reveals URL length.}
+\end{figure}
+
+%=====================================================================
+\section{Models}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{lp{4.2cm}Y}
+\toprule
+Model & Input & Architecture \\
+\midrule
+M1 & QR image & ResNet-18 pretrained on ImageNet; MLP head \\
+M2 & QR image & ViT-S/16 pretrained on ImageNet-21k; MLP head (ViT-B/16 was too slow for our budget) \\
+M3 & Decoded payload (text) & Character-level Transformer encoder: 4 layers, width 128, 4 heads, up to 384 characters, CLS token \\
+M4 & Both & \textbf{Late fusion}: M1's image encoder and M3's payload encoder, each projected to 256 dimensions; the two vectors are concatenated and passed to an MLP (512$\rightarrow$256$\rightarrow$1) \\
+\midrule
+B-ngram & Payload & Logistic regression on character 1--4-grams \\
+B-pix & Image & Logistic regression on $96\times96$ pixels (in the style of Trad \& Chehab) \\
+B-len & Payload length + QR version & Logistic regression; measures how much ``structure'' alone reveals \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Decoding and payload parsing.} Every QR code is decoded with zxing-cpp, with zero decoding failures across all 130k images. Each decoded string is mapped to a common schema \{scheme, destination, payee id, merchant fields, raw\}. A full EMVCo tag--length--value parser handles payment codes; it rebuilds 3000 of 3000 sampled payloads exactly, including the CRC. The models read the raw string, so one tokenizer works for URLs and payment payloads alike, which makes cross-dataset transfer possible.
+
+\paragraph{Training.}
+\begin{itemize}
+  \item Optimiser: AdamW with weight decay 0.05, 5\% warm-up then cosine decay, batch size 128.
+  \item Learning rates: $3\times10^{-4}$ for the ResNet backbone, $10^{-4}$ for the ViT, $5\times10^{-4}$--$10^{-3}$ for the other parameters.
+  \item Epochs: 5 for the image and fusion models, 10 for the payload model.
+  \item Checkpointing: we keep the epoch with the best validation AUC.
+  \item Augmentation: light, on images only (small rotation, scale and shift, blur, contrast, noise). It never crops away the corner patterns a scanner needs.
+  \item Staged training, as in the proposal: ``M4-pre'' starts from the image and payload encoders trained on Kaggle-clean, then fine-tunes on BanglaQR.
+\end{itemize}
+Training ran on an Apple M3 Pro GPU (MPS) with one seed. The Colab notebook reproduces everything on a T4.
+
+\paragraph{Metrics.} We report accuracy, precision, recall, F1 (at threshold 0.5) and ROC-AUC. AUC comes with a 95\% bootstrap confidence interval (1000 resamples). For BanglaQR we also report recall for each attack type.
+
+%=====================================================================
+\section{Experiments}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{lp{5.2cm}Y}
+\toprule
+ID & Train $\rightarrow$ test & Question it answers \\
+\midrule
+E1 & Kaggle-raw $\rightarrow$ Kaggle-raw & How much does the leak inflate results? \\
+E2 & Kaggle-clean $\rightarrow$ Kaggle-clean & \textbf{H}: does fusion beat the best single modality? \\
+E3 & BanglaQR $\rightarrow$ BanglaQR (original and neutralised) & Payment fraud; do models learn fraud or artifacts? Does pretraining help? \\
+E4 & Kaggle-clean $\rightarrow$ BanglaQR (zero-shot) & Does generic quishing knowledge transfer to payment QR? \\
+E5 & BanglaQR, one attack type held out & Do models catch attack types they never saw? \\
+E6 & BanglaQR, one provider held out & Do models generalise to new providers? \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%=====================================================================
+\section{Results}
+\RES{results sections}
+
+%=====================================================================
+\section{Discussion}
+\RES{discussion}
+
+\section{Limitations}
+\RES{limitations}
+
+\section{Plan for iteration 2}
+\RES{plan}
+
+\section{Reproducing this work}
+\begin{itemize}
+  \item \textbf{Locally:} \texttt{./run\_local.sh}, then \texttt{python -m qrfraud.plots results}.
+  \item \textbf{On Colab:} \texttt{notebooks/colab\_run.ipynb}.
+\end{itemize}
+All datasets download without credentials. Every figure and table in this report is generated from \texttt{results/} by \texttt{src/qrfraud/plots.py}.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}
