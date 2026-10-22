@@ -15,7 +15,7 @@ Dated record of decisions, findings and issues. Newest entries are at the bottom
   - Deadline: first review within 3 days, so Colab runtime is capped at about 1.5 h with 1 seed.
 
 ### Literature review
-- Four papers read in full: CIC-Trap4Phish, Trad & Chehab, QRïS and the BanglaQR-Quish descriptor. See [literature_review.md](literature_review.md).
+- Four papers read in full: CIC-Trap4Phish, Trad & Chehab, QRïS and the BanglaQR-Quish descriptor. See [report/literature_review.tex](../report/literature_review.tex) (PDF alongside).
 - MultiPhishNet (IJIC 2025) calls itself "multimodal" but fuses URL text with HTML. The proposal's novelty claim is therefore narrowed to "QR image + decoded payment payload".
 - Benchmarks recorded: CIC image CNN F1 0.883 vs URL ModernBERT F1 0.993; Trad & Chehab AUC 0.913; QRïS AUC 0.912.
 

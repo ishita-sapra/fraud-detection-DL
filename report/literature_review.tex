@@ -1,0 +1,244 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs,tabularx,array,enumitem,parskip,url}
+\usepackage[hidelinks]{hyperref}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\setlist{itemsep=2pt,topsep=4pt}
+
+\title{Literature Review\\[4pt]
+\large Multimodal Deep Learning for Payment QR Code Fraud Detection}
+\author{Twisha Agrawal \and Anvita Ghosh \and Sana Arora \and Roshni Rai \and Ishita Sapra\\[4pt]
+\small Deep Learning Course Project, Plaksha University --- Iteration 1}
+\date{October 2026}
+
+\begin{document}
+\maketitle
+
+\section*{What this review covers}
+
+Our project asks whether looking at \emph{both} the QR image and the decoded payment payload catches fraudulent payment QR codes better than looking at either one alone.
+
+To find out what has already been done, we:
+\begin{itemize}
+  \item read the references from our proposal;
+  \item followed their citations forwards and backwards;
+  \item searched arXiv, Google Scholar, Kaggle and Mendeley Data for quishing datasets, multimodal QR phishing work and payment-QR fraud.
+\end{itemize}
+
+We read four papers in full, because they provide the benchmarks and datasets we build on. We also skimmed eight related works. For each core paper, we note what it did, what it found, where it falls short, and what it means for our project.
+
+\section*{Key takeaways}
+
+\begin{enumerate}
+  \item \textbf{Nobody fuses the QR image with the decoded payload.} The closest work, CIC-Trap4Phish, tests an image model and a URL model \emph{separately}. MultiPhishNet calls itself ``multimodal'', but it combines URL text with webpage HTML, not QR pixels. Our main idea is therefore still new.
+  \item \textbf{The payload is much more informative than the image.} On the largest benchmark, a URL text model scores F1 0.993, while an image CNN scores 0.883. The image signal largely exists because the QR encoding re-expresses the payload's length and characters.
+  \item \textbf{Payment-QR fraud is barely studied.} BanglaQR-Quish is the only public dataset of tampered payment payloads, and no model has been published on it yet.
+  \item \textbf{No one has tested whether models transfer between datasets.} Every paper trains and tests on data from a single generator.
+  \item \textbf{The two easiest-to-get datasets leak their labels.} We found this ourselves while checking the data, and no paper has reported it. Details are in Section~\ref{sec:audit}.
+\end{enumerate}
+
+\section{The four core papers}
+
+\subsection{CIC-Trap4Phish --- Nejati et al., 2026 \cite{nejati2026cic}}
+
+\textbf{What they did.}
+\begin{itemize}
+  \item Built a large phishing-attachment benchmark covering Word, Excel, PDF, HTML and QR codes.
+  \item The QR part has about 1 million QR images (430k benign, 575k malicious), generated from real benign and phishing URLs.
+  \item Tested two approaches separately:
+  \begin{itemize}
+    \item a basic CNN on the QR image;
+    \item small language models (BERT-Tiny, DeBERTa-v3, ModernBERT, DeepSeek-R1) on the decoded URL text.
+  \end{itemize}
+\end{itemize}
+
+\textbf{What they found.}
+
+\begin{center}
+\begin{tabular}{llccc}
+\toprule
+Input & Model & Precision & Recall & F1 \\
+\midrule
+QR image    & basic CNN   & 0.930 & 0.840 & 0.883 \\
+Decoded URL & BERT-Tiny   & 0.986 & 0.986 & 0.986 \\
+Decoded URL & DeBERTa-v3  & 0.992 & 0.992 & 0.992 \\
+Decoded URL & ModernBERT  & 0.994 & 0.992 & \textbf{0.993} \\
+Decoded URL & DeepSeek-R1 & 0.961 & 0.961 & 0.961 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Benign and malicious QR images look almost identical. The structural similarity (SSIM) between the two classes is only about 0.35, and the classes overlap heavily (silhouette score 0.002). The decoded URLs, by contrast, differ clearly: malicious ones have more digits, more symbols, more IP-address patterns and longer paths.
+
+\textbf{Shortcomings.}
+\begin{itemize}
+  \item The CNN is not described.
+  \item There are no accuracy or AUC numbers for the QR task.
+  \item The classes are imbalanced, and this is not discussed.
+  \item Most importantly for us, the image and URL models are never combined.
+\end{itemize}
+
+\textbf{Why it matters to us.} This is our main benchmark for both the image-only and the payload-only models. The fact that the two modalities were never fused is exactly the gap our project fills.
+
+\subsection{Detecting quishing from QR pixels --- Trad \& Chehab, 2025 \cite{trad2025quishing}}
+
+\textbf{What they did.}
+\begin{itemize}
+  \item Took 10,000 PhishStorm URLs (half phishing) and turned each into a QR code.
+  \item Fixed every code to the same version (13), so all images are exactly $69\times69$ pixels.
+  \item Flattened each image into 4,761 pixel values and trained classical models on them: logistic regression, decision tree, random forest, naive Bayes, LightGBM and XGBoost.
+  \item Never decoded the QR code.
+\end{itemize}
+
+\textbf{What they found.}
+\begin{itemize}
+  \item LightGBM was best, with accuracy 0.829 and AUC 0.911.
+  \item Removing uninformative pixels raised its AUC slightly, to 0.913.
+\end{itemize}
+The authors say plainly that the models are not seeing anything ``visually malicious''. They are picking up how different payloads get laid out inside the QR grid.
+
+\textbf{Shortcomings.}
+\begin{itemize}
+  \item A small dataset.
+  \item Classical models only.
+  \item Clean, computer-generated images rather than real photographed codes.
+\end{itemize}
+The authors themselves list CNNs, ViTs and real-world robustness as future work.
+
+\textbf{Why it matters to us.} It motivates our CNN and ViT image models. It also shows the right way to test how much the image alone tells you: keep the QR version fixed, so image size cannot give the answer away.
+
+\subsection{QR\"{\i}S: structural features --- Akram, Sood \& Hassan, 2025 \cite{akram2025qris}}
+
+\textbf{What they did.}
+\begin{itemize}
+  \item Generated 400,000 QR codes from two phishing-URL datasets, letting the QR library choose the version and error-correction level automatically.
+  \item Converted each image into its grid of black and white modules.
+  \item Computed 24 interpretable features from the grid, such as version, error-correction level, mask pattern, black/white density, transitions and entropy.
+  \item Trained XGBoost and random forest models on these features.
+\end{itemize}
+
+\textbf{What they found.}
+\begin{itemize}
+  \item The best model (XGBoost) reached 83.2\% accuracy and AUC 0.912.
+  \item A small mobile-app trial got 18 out of 20 scans right.
+\end{itemize}
+
+\textbf{Shortcomings.}
+\begin{itemize}
+  \item Lower accuracy than deep models.
+  \item Only works on plain black-and-white codes.
+  \item Because the version was chosen automatically, a longer URL gives a bigger QR code. The ``version'' feature therefore mostly reveals URL length, and the paper's own example shows the phishing code having a higher version.
+\end{itemize}
+
+\textbf{Why it matters to us.} It is a useful interpretable baseline. It also supports our view that much of the ``image signal'' in these datasets is really payload length leaking through.
+
+\subsection{BanglaQR-Quish dataset --- Tahmid et al., 2026 \cite{tahmid2026banglaqr}}
+
+\textbf{What it is.}
+\begin{itemize}
+  \item 50,000 synthetic Bangladeshi merchant payment QR codes (25k benign, 25k malicious) across five providers: bKash, Nagad, TallyPay, MTB and DBBL.
+  \item Payloads use the standard EMVCo payment format.
+  \item Every image is the same QR version (11), size $690\times690$.
+  \item Malicious codes come from two attacks:
+  \begin{itemize}
+    \item \emph{provider URL injection}: the provider identifier is replaced by a web link;
+    \item \emph{payment redirection}: account and reference numbers are swapped.
+  \end{itemize}
+  \item Each malicious code is made from exactly one benign code, so the data comes in 25,000 benign/malicious pairs.
+\end{itemize}
+
+\textbf{Shortcomings.} There is no paper or published baseline yet. Our own checks (Section~\ref{sec:audit}) show the payload task is far too easy as released.
+
+\textbf{Why it matters to us.} It is the only public dataset where fraud means a tampered \emph{payment payload}, which is the setting our project targets. We have to use it, but carefully.
+
+\section{Other related work}
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{p{3.1cm}p{3.6cm}Y}
+\toprule
+Work & What it uses & Relevance / limitation \\
+\midrule
+Alsuhibany 2025 \cite{alsuhibany2025} & Tamper-proof QR generation + neural verification (5k codes) & Addresses visual tampering, not phishing or payment fraud. \\
+Malibari, Kaggle QR set \cite{malibari2022kaggle} & 200k QR images from real URLs & Widely used, but leaks its labels (see Section~\ref{sec:audit}). \\
+CMES 2026 \cite{cmes2026} & CNN + LSTM / GRU on the Kaggle set & High reported accuracy, but on the leaky Kaggle set. \\
+MultiPhishNet 2025 \cite{khalifa2025multiphishnet} & URL text + webpage HTML with attention & ``Multimodal'' only in the sense of combining text sources; uses no QR image and no payment data. \\
+Chelouah \& Nwaekwu 2026 \cite{chelouah2026} & Deep learning on card-transaction data & Payment fraud, but no QR images. \\
+Alaca \& \c{C}elik 2023 \cite{alaca2023} & MobileNetV2 / ShuffleNet on 6k QR codes & QR codes used only to carry intrusion-detection records; not phishing. \\
+Louren\c{c}o et al.\ 2023 \cite{lourenco2023} & CNN, ResNet50, VGG19 on 45k QR codes & 97\% accuracy, but imbalanced data and no check for leakage. \\
+Galadima 2025 \cite{galadima2025} & 1k QR images & Too small to train deep models. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Benchmarks we will compare against}
+
+\begin{center}
+\small
+\begin{tabular}{lll}
+\toprule
+Dataset & Approach & Best published result \\
+\midrule
+CIC-Trap4Phish (QR) & CNN on image & F1 0.883 \\
+CIC-Trap4Phish (QR) & ModernBERT on decoded URL & F1 0.993 \\
+PhishStorm QR (Trad \& Chehab) & LightGBM on pixels & AUC 0.913 \\
+PhiUSIIL QR (QR\"{\i}S) & XGBoost on 24 structural features & AUC 0.912 \\
+BanglaQR-Quish & --- & none published \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{What we found when checking the datasets}\label{sec:audit}
+
+Before training anything, we inspected the datasets themselves. Both of the datasets we planned to use contain shortcuts that give away the label.
+
+\subsection*{Kaggle ``Benign and Malicious QR Codes''}
+We expected each QR code to contain a URL. Instead, each contains a printed pandas table row, for example:
+\begin{center}
+\texttt{55442\ \ \ \ https://www.people.famouswhy.com/category/nhl\_...}\\
+\texttt{Name: url, dtype: object}
+\end{center}
+This creates two giveaways:
+\begin{itemize}
+  \item The row number is embedded in every code. Benign codes have numbers up to 99,959, while malicious codes start at 316,263. Counting the digits alone tells the classes apart.
+  \item 100\% of benign URLs start with \texttt{https://www.}, compared with 0.4\% of malicious ones.
+\end{itemize}
+About half the URLs are also cut off with ``\texttt{...}''. Any model trained on this set, whether image or payload, can score near 100\% without learning anything about phishing.
+
+\textbf{What we are doing about it.}
+\begin{itemize}
+  \item We rebuild a clean version from the original URL list. We use the full URLs, strip \texttt{http(s)://} and \texttt{www.} from every URL, and render new QR codes.
+  \item We keep the original set only to show how much the leak inflates results.
+\end{itemize}
+
+\subsection*{BanglaQR-Quish}
+Because the data comes in pairs, we could compare each malicious payload directly with the benign code it was made from:
+\begin{itemize}
+  \item \textbf{URL injection} always inserts a placeholder link: \url{https://pay.example.test} or \url{https://wallet.example.test}.
+  \item \textbf{Payment redirection} always writes new account numbers that start with a fixed marker: \texttt{9999}, \texttt{7777}, \texttt{8888} or \texttt{DEAD}.
+\end{itemize}
+Two simple rules, ``contains \texttt{example.test}'' or ``contains \texttt{9999}'', correctly classify 99.9\% of samples. A basic text classifier gets a perfect score. So on this dataset, no model can show that adding the image helps, because the payload alone is already perfect.
+
+We also confirmed that re-generating a QR code from its payload reproduces the dataset image exactly, pixel for pixel. The image therefore carries no information beyond the payload.
+
+\textbf{What we are doing about it.}
+\begin{itemize}
+  \item \textbf{Split by pair}, so a benign code and its malicious twin never end up on opposite sides of the train/test split.
+  \item \textbf{Leave one attack type out} and \textbf{leave one provider out}, to test whether models generalise to fraud they have not seen.
+  \item \textbf{Build a ``neutralised'' test set.} We replace the placeholder links with real phishing links, and the marker account numbers with realistic account numbers taken from other merchants. We then regenerate the QR images. This tests whether a model learned the fraud itself or just the marker strings.
+\end{itemize}
+
+\section{How this shapes our project}
+
+\begin{itemize}
+  \item Our core idea, fusing the QR image with the decoded payment payload, has not been done before. It stays as proposed, worded more precisely as ``QR image + decoded payment payload''.
+  \item The clean, rebuilt Kaggle dataset is where we test whether fusion beats either single input. Its payload task is realistic and not trivially solved.
+  \item BanglaQR-Quish is where we evaluate payment-specific fraud, transfer from generic phishing, and robustness on the harder and neutralised test sets.
+  \item CIC-Trap4Phish is left for the next iteration. It needs a registration form and is about 1 million images.
+\end{itemize}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}
