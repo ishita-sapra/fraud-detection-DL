@@ -13,6 +13,8 @@ from __future__ import annotations
 import json
 import time
 
+import torch
+
 import numpy as np
 import pandas as pd
 from PIL import Image
@@ -37,12 +39,23 @@ class Runner:
         self.p = C.get_profile()
         self.tok = CharTokenizer(max_len=384)
         self.out = C.RESULTS
-        for sub in ("preds", "history", "embeddings", "data_stats", "samples"):
+        for sub in ("preds", "history", "embeddings", "data_stats", "samples", "checkpoints"):
             (self.out / sub).mkdir(parents=True, exist_ok=True)
-        self.metric_rows, self.attack_rows = [], []
+        # Resume: keep rows from earlier (interrupted) runs and skip finished evaluations.
+        load = lambda f: pd.read_csv(self.out / f).to_dict("records") if (self.out / f).exists() else []
+        self.metric_rows, self.attack_rows = load("metrics.csv"), load("per_attack.csv")
+        self.done = {(r["exp"], r["model"], r["test"], int(r["seed"])) for r in self.metric_rows}
         self._cache = {}
         self.logf = open(self.out / "run_log.txt", "a")
-        self.log(f"=== run start {time.ctime()} profile={self.p.name} device={get_device()}")
+        self.log(f"=== run start {time.ctime()} profile={self.p.name} device={get_device()} "
+                 f"(resuming with {len(self.done)} finished evaluations)")
+
+    def todo(self, seed, *pairs):
+        """True if any (exp, model, test) evaluation for this seed is still missing."""
+        return any((e, m, t, seed) not in self.done for e, m, t in pairs)
+
+    def ckpt(self, exp, kind, seed):
+        return self.out / "checkpoints" / f"{exp}__{kind}__s{seed}.pt"
 
     def log(self, msg):
         print(msg, flush=True)
@@ -79,8 +92,13 @@ class Runner:
         return model
 
     def record(self, exp, model_name, test_name, seed, y, p, meta, save=True):
+        key = (exp, model_name, test_name, seed)
+        same = lambda row: (row["exp"], row["model"], row["test"], int(row["seed"])) == key
+        self.metric_rows = [row for row in self.metric_rows if not same(row)]
+        self.attack_rows = [row for row in self.attack_rows if not same(row)]
         r = {"exp": exp, "model": model_name, "test": test_name, "seed": seed, **metrics(y, p)}
         self.metric_rows.append(r)
+        self.done.add(key)
         self.attack_rows.append({"exp": exp, "model": model_name, "test": test_name, "seed": seed,
                                  **per_attack_recall(meta, p)})
         if save:
@@ -113,6 +131,8 @@ class Runner:
     def baselines(self, exp, sp, extra_tests=()):
         tr, te = sp["train"], sp["test"]
         tests = [(exp.split("_", 1)[1], te), *extra_tests]
+        if not self.todo(0, *[(exp, b, tn) for b in ("B-ngram", "B-len", "B-pix") for tn, _ in tests]):
+            return
         # B-ngram: TF-IDF char 1-4 grams + logistic regression on the payload string
         v = TfidfVectorizer(analyzer="char", ngram_range=(1, 4), min_df=2, max_features=200_000)
         clf = LogisticRegression(max_iter=2000, C=4).fit(v.fit_transform(tr.meta.payload_model), tr.y)
@@ -135,6 +155,8 @@ class Runner:
 
     # ------------------------------------------------------------------ dataset stats
     def dump_stats(self):
+        if (self.out / "data_stats" / "samples.csv.gz").exists():
+            return
         frames = []
         for name in ("banglaqr", "banglaqr_neutral", "kaggle_raw", "kaggle_clean"):
             m, imgs = self.data(name)
@@ -162,6 +184,8 @@ class Runner:
         self.baselines("E1_kaggle_raw", sp)
         for seed in p.seeds:
             for kind in ("M1", "M3", "M4"):
+                if not self.todo(seed, ("E1_kaggle_raw", kind, "kaggle_raw")):
+                    continue
                 m = self.train(kind, sp, "E1_kaggle_raw", seed, self._ep(kind))
                 self.evaluate(m, "E1_kaggle_raw", kind, sp["test"], "kaggle_raw", seed, ablate=kind == "M4")
 
@@ -172,7 +196,17 @@ class Runner:
         for seed in p.seeds:
             kinds = ("M1", "M2", "M3", "M4") if p.run_vit else ("M1", "M3", "M4")
             for kind in kinds:
+                ck = self.ckpt("E2_kaggle_clean", kind, seed)
+                if not self.todo(seed, ("E2_kaggle_clean", kind, "kaggle_clean"),
+                                 ("E4_zeroshot", kind, "banglaqr")) and (kind == "M2" or kind == "M4" or ck.exists()):
+                    if kind in ("M1", "M3") and seed == p.seeds[0]:
+                        m = build_model(kind)
+                        m.load_state_dict(torch.load(ck, map_location="cpu"))
+                        pre[kind] = m
+                    continue
                 m = self.train(kind, sp, "E2_kaggle_clean", seed, self._ep(kind))
+                if kind in ("M1", "M3"):
+                    torch.save(m.state_dict(), ck)
                 self.evaluate(m, "E2_kaggle_clean", kind, sp["test"], "kaggle_clean", seed,
                               ablate=kind == "M4", emb=kind == "M4")
                 self.evaluate(m, "E4_zeroshot", kind, bq_test, "banglaqr", seed)
@@ -185,19 +219,23 @@ class Runner:
         for seed in p.seeds:
             kinds = ("M1", "M2", "M3", "M4") if p.run_vit else ("M1", "M3", "M4")
             for kind in kinds:
+                if not self.todo(seed, ("E3_banglaqr", kind, "banglaqr"), ("E3_banglaqr", kind, "banglaqr_neutral")):
+                    continue
                 m = self.train(kind, sp, "E3_banglaqr", seed, self._ep(kind))
                 self.evaluate(m, "E3_banglaqr", kind, sp["test"], "banglaqr", seed,
                               ablate=kind == "M4", emb=kind == "M4")
                 self.evaluate(m, "E3_banglaqr", kind, bq_neutral, "banglaqr_neutral", seed,
                               ablate=kind == "M4")
-            m = build_model("M3")
-            m.encoder.load_state_dict(pre["M3"].encoder.state_dict())
-            m = self._train_init(m, "M3-pre", sp, seed)
-            self.evaluate(m, "E3_banglaqr", "M3-pre", sp["test"], "banglaqr", seed)
-            self.evaluate(m, "E3_banglaqr", "M3-pre", bq_neutral, "banglaqr_neutral", seed)
-            m = self.train("M4", sp, "E3_banglaqr", seed, p.epochs_fusion, init=(pre["M1"], pre["M3"]))
-            self.evaluate(m, "E3_banglaqr", "M4-pre", sp["test"], "banglaqr", seed)
-            self.evaluate(m, "E3_banglaqr", "M4-pre", bq_neutral, "banglaqr_neutral", seed)
+            if self.todo(seed, ("E3_banglaqr", "M3-pre", "banglaqr"), ("E3_banglaqr", "M3-pre", "banglaqr_neutral")):
+                m = build_model("M3")
+                m.encoder.load_state_dict(pre["M3"].encoder.state_dict())
+                m = self._train_init(m, "M3-pre", sp, seed)
+                self.evaluate(m, "E3_banglaqr", "M3-pre", sp["test"], "banglaqr", seed)
+                self.evaluate(m, "E3_banglaqr", "M3-pre", bq_neutral, "banglaqr_neutral", seed)
+            if self.todo(seed, ("E3_banglaqr", "M4-pre", "banglaqr"), ("E3_banglaqr", "M4-pre", "banglaqr_neutral")):
+                m = self.train("M4", sp, "E3_banglaqr", seed, p.epochs_fusion, init=(pre["M1"], pre["M3"]))
+                self.evaluate(m, "E3_banglaqr", "M4-pre", sp["test"], "banglaqr", seed)
+                self.evaluate(m, "E3_banglaqr", "M4-pre", bq_neutral, "banglaqr_neutral", seed)
 
         # E5 / E6 - hard generalisation splits on BanglaQR (seed 0)
         man, _ = self.data("banglaqr")
@@ -207,6 +245,8 @@ class Runner:
                 sub = leave_one_out(man, key, held, train_cap=p.hard_split_groups)
                 hsp = self.splits("banglaqr", sub)
                 for kind in ("M1", "M3", "M4"):
+                    if not self.todo(0, (exp, kind, held)):
+                        continue
                     m = self.train(kind, hsp, f"{exp}[{held}]", 0, p.epochs_hard)
                     self.evaluate(m, exp, kind, hsp["test"], held, 0)
         self.log(f"=== run end {time.ctime()}")
