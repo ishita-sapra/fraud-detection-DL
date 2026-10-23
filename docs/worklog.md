@@ -116,3 +116,10 @@ Dated record of decisions, findings and issues. Newest entries are at the bottom
   - Tested on the smoke results.
 - **Payload batches:** these are now trimmed to the longest sequence, and image loading is skipped for M3. This is a compute-only change, because padding is masked.
 - **User decision:** resume locally with ViT included, with the Mac on the charger and the lid open. The runner now uses `caffeinate -ims`.
+
+### Moving to Colab (23 Oct, 14:18 IST)
+- The Mac slept again (lid closed, battery 17%), so the local run was stopped after E1 M4 epoch 2. E1 baselines, M1 and M3 are saved.
+- **User decision:** continue on Colab.
+- The notebook now writes to `PROJECT/results` and resumes from the existing `metrics.csv`.
+- Data prep is deterministic, so the splits match the Mac run.
+- Upload bundle: `colab_upload.zip` (code, notebook, results so far; 0.6 MB).
