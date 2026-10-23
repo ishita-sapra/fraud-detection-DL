@@ -3,5 +3,5 @@
 set -e
 cd "$(dirname "$0")"
 export QRF_DATA="${QRF_DATA:-$HOME/qrfraud_data}" QRF_PROFILE="${QRF_PROFILE:-fast}" PYTHONPATH=src
-caffeinate -i .venv/bin/python -m qrfraud.data
-caffeinate -i .venv/bin/python -m qrfraud.experiments
+caffeinate -ims .venv/bin/python -m qrfraud.data
+caffeinate -ims .venv/bin/python -m qrfraud.experiments

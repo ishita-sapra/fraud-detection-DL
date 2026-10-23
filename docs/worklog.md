@@ -105,3 +105,14 @@ Dated record of decisions, findings and issues. Newest entries are at the bottom
 - BanglaQR-neutral: 7,500 test rows (3,750 pairs).
 - Kaggle-raw: 40,000 rows (20k/20k), 0% decode failures, split 28k/6k/6k.
 - Kaggle-clean: 40,000 rows, split 28k/6k/6k.
+
+### Interrupted run and resume (23 Oct, 12:37 IST)
+- **What happened:** the first full local run was interrupted. The Mac was on battery and went to sleep when the lid was closed. `pmset` shows lid sleep/wake, and `caffeinate -i` does not prevent lid-close sleep. The sleep time inflated the logged epoch times for E1-M4 (375 s → 6,731 s), and the process ended with the session.
+- **Kept:** the 5 evaluations finished before the interruption (E1 baselines, M1 and M3).
+- **Fix:**
+  - `experiments.py` is now resumable. Finished (exp, model, test, seed) evaluations are skipped.
+  - The Kaggle-clean M1/M3 encoders are checkpointed, so the pretrained BanglaQR runs (M3-pre, M4-pre) can reload them.
+  - Re-recording an evaluation replaces its row instead of duplicating it.
+  - Tested on the smoke results.
+- **Payload batches:** these are now trimmed to the longest sequence, and image loading is skipped for M3. This is a compute-only change, because padding is masked.
+- **User decision:** resume locally with ViT included, with the Mac on the charger and the lid open. The runner now uses `caffeinate -ims`.
