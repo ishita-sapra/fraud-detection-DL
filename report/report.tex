@@ -8,13 +8,12 @@
 \setlist{itemsep=2pt,topsep=4pt}
 \graphicspath{{../results/figures/}}
 \newcommand{\tabdir}{../results/tables}
-\newcommand{\RES}[1]{\textcolor{red}{[#1]}}  % placeholder until results are in
 
 \title{Iteration 1 Report\\[4pt]
 \large Multimodal Deep Learning for Payment QR Code Fraud Detection}
 \author{Twisha Agrawal \and Anvita Ghosh \and Sana Arora \and Roshni Rai \and Ishita Sapra\\[4pt]
 \small Deep Learning Course Project, Plaksha University}
-\date{October 2026}
+\date{November 2026}
 
 \begin{document}
 \maketitle
@@ -279,7 +278,7 @@ All numbers come from one training run (seed 0) and are measured on held-out tes
 \begin{table}[H]
 \centering
 \small
-\caption{Test ROC-AUC of every model on every test set. Bold marks the best deep model in each column.}
+\caption{Test ROC-AUC of every model on every test set. Bold marks the best deep model where the deep models differ.}
 \label{tab:main}
 \begin{tabular}{lcccc}
 \toprule
@@ -487,11 +486,6 @@ Mean over providers & 0.586 & 0.936 & \textbf{0.941} \\
 \caption{Confusion matrices of the fusion model (rows normalised).}
 \end{figure}
 
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.85\textwidth]{fig_tsne_m4}
-\caption{t-SNE of the fusion model's 512-dimensional joint embedding for 2,000 test codes.}
-\end{figure}
 
 \subsection{Comparison with published numbers}
 \begin{table}[H]
@@ -561,6 +555,7 @@ We believe these checks (pair-grouped splits, artifact-neutralised tests, held-o
     \item Phishing URLs for injections come from the same URL corpus as Kaggle-clean.
     \item Redirection donors are real benign accounts of the same provider, which makes redirection undetectable by construction.
   \end{itemize}
+  \item \textbf{No embedding visualisation.} The run saved the fusion model's joint embeddings for the first 3,000 test codes only. Our test sets are stored benign-first, so that subset contains a single class and a t-SNE plot of it would be meaningless; we left it out. The code now saves a random subset, so the plot will be produced in the next run.
   \item \textbf{Different label meanings across datasets.} ``Malicious'' means a phishing URL in Kaggle but a tampered payment field in BanglaQR. Zero-shot transfer is therefore partly a test of a different task.
 \end{itemize}
 
@@ -587,6 +582,56 @@ We believe these checks (pair-grouped splits, artifact-neutralised tests, held-o
 \end{itemize}
 All datasets download without credentials. Every figure and table in this report is generated from \texttt{results/} by \texttt{src/qrfraud/plots.py}.
 
-\bibliographystyle{plain}
-\bibliography{refs}
+% Reference list is embedded so the file compiles with plain pdflatex (no BibTeX, no refs.bib needed).
+% Generated from refs.bib with the 'plain' style.
+\begin{thebibliography}{1}
+
+\bibitem{akram2025qris}
+Muhammad~Wahid Akram, Keshav Sood, and Muneeb~Ul Hassan.
+\newblock {QR\"{\i}S}: A preemptive novel method for quishing detection through
+  structural features of {QR}.
+\newblock {\em arXiv preprint arXiv:2510.17175}, 2025.
+
+\bibitem{khalifa2025multiphishnet}
+Omar Yasser~Ibrahim Khalifa and Muhammad Zafran Muhammad~Zaly Shah.
+\newblock {MultiPhishNet}: A multimodal approach of {QR} code phishing
+  detection using multi-head attention and multilingual embeddings.
+\newblock {\em International Journal of Innovative Computing}, 2025.
+
+\bibitem{malibari2022kaggle}
+Samah Malibari.
+\newblock Benign and malicious {QR} codes.
+\newblock Kaggle dataset,
+  \url{https://www.kaggle.com/datasets/samahsadiq/benign-and-malicious-qr-codes},
+  2022.
+
+\bibitem{malibari2022urls}
+Samah Malibari.
+\newblock Benign and malicious {URLs}.
+\newblock Kaggle dataset,
+  \url{https://www.kaggle.com/datasets/samahsadiq/benign-and-malicious-urls},
+  2022.
+
+\bibitem{nejati2026cic}
+Fatemeh Nejati, Mahdi Rabbani, Morteza Eskandarian, Mansur Mirani, Gunjan Piya,
+  Igor Opushnyev, Ali~A. Ghorbani, and Sajjad Dadkhah.
+\newblock {CIC-Trap4Phish}: A unified multi-format dataset for phishing and
+  quishing attachment detection.
+\newblock {\em arXiv preprint arXiv:2602.09015}, 2026.
+
+\bibitem{tahmid2026banglaqr}
+Labib Tahmid, Md~Mahbubul~Bashar Choudhury, Istiak Abedin, Md~Mehedi~Hasan
+  Shanto, and Babe Sultana.
+\newblock {BanglaQR-Quish}: A balanced synthetic {QR} image dataset for
+  quishing analysis in {Bangla QR} payment systems.
+\newblock Mendeley Data, V2, 2026.
+
+\bibitem{trad2025quishing}
+Fouad Trad and Ali Chehab.
+\newblock Detecting quishing attacks with machine learning techniques through
+  {QR} code analysis.
+\newblock {\em arXiv preprint arXiv:2505.03451}, 2025.
+\newblock v2, April 2026.
+
+\end{thebibliography}
 \end{document}

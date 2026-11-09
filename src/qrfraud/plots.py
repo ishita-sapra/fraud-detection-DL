@@ -244,8 +244,8 @@ class Plotter:
         ax.set_xticks(x, [MODEL_LABEL[m] for m in ms], fontsize=8)
         ax.set_ylim(0, 1.12)
         ax.set_ylabel("test ROC-AUC")
-        ax.set_title("Cross-dataset transfer: generic quishing -> payment QR")
-        ax.legend(fontsize=7, loc="upper left", ncol=1)
+        ax.set_title("Cross-dataset transfer: generic quishing -> payment QR", pad=34)
+        ax.legend(fontsize=7, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3, frameon=False)
         self.save(fig, "fig_transfer")
 
     def fig_hard(self):
@@ -294,11 +294,11 @@ class Plotter:
             for xi, vi in zip(x + (k - 1) * w, v):
                 ax.text(xi, vi + 0.01, f"{vi:.2f}", ha="center", fontsize=7)
         ax.axhline(0.5, color=INK2, linewidth=1)
-        ax.set_xticks(x, [DATASET_LABEL[r[0]] for r in rows], fontsize=8)
+        ax.set_xticks(x, [DATASET_LABEL[r[0]].replace(" (", "\n(") for r in rows], fontsize=8)
         ax.set_ylim(0, 1.12)
         ax.set_ylabel("test ROC-AUC")
-        ax.set_title("Fusion model (M4): which modality does it rely on?")
-        ax.legend(fontsize=7.5, ncol=3, loc="upper center")
+        ax.set_title("Fusion model (M4): which modality does it rely on?", pad=30)
+        ax.legend(fontsize=7.5, ncol=3, loc="lower center", bbox_to_anchor=(0.5, 1.0), frameon=False)
         self.save(fig, "fig_fusion_ablation")
 
     def fig_curves(self):
@@ -350,9 +350,10 @@ class Plotter:
                     ax.text(j, i, f"{cm[i, j]:.2f}", ha="center", va="center",
                             color="white" if cm[i, j] > 0.55 else INK, fontsize=10)
             ax.set_xticks([0, 1], ["benign", "malicious"])
-            ax.set_yticks([0, 1], ["benign", "malicious"])
+            ax.set_yticks([0, 1], ["benign", "malicious"] if ax is axes[0] else ["", ""])
             ax.set_xlabel("predicted")
-            ax.set_ylabel("true")
+            if ax is axes[0]:
+                ax.set_ylabel("true")
             ax.set_title(f"M4 - {DATASET_LABEL[test]}", fontsize=9)
             ax.grid(False)
         self.save(fig, "fig_confusion_m4")
@@ -365,6 +366,8 @@ class Plotter:
             if not f.exists():
                 continue
             z = np.load(f)
+            if len(np.unique(z["y"])) < 2:
+                raise ValueError(f"{f.name} holds a single class; re-run the experiment to regenerate it")
             k = min(2000, len(z["y"]))
             xy = TSNE(2, init="pca", perplexity=min(30, k // 4), random_state=0).fit_transform(z["emb"][:k])
             groups = (z["attack"][:k] if test == "banglaqr" else np.where(z["y"][:k] == 1, "malicious", "benign"))

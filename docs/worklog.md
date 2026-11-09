@@ -150,3 +150,9 @@ Dated record of decisions, findings and issues. Newest entries are at the bottom
 - **E5 (unseen attack type):** all models at chance (0.35–0.55).
 - **E6 (unseen provider):** mean AUC M1 0.586, M3 0.936, M4 0.941.
 - **Report:** results, discussion, limitations and the iteration-2 plan are written in `report/report.tex`. An unverified prior-work accuracy figure was removed from the comparison table.
+
+### Final figures and report (9 Nov)
+- The Drive `results` folder was copied in and promoted to `results/`. The 5 early Mac-only evaluations are superseded by the identical rows in the Drive copy.
+- All figures were regenerated locally. Fixed overlapping legends and labels in the transfer, ablation and confusion-matrix charts.
+- **Bug:** fusion embeddings were saved for the first 3,000 test rows. The test sets are stored benign-first, so the saved subset is all one class and the t-SNE plot is meaningless. The figure was dropped from the report and listed under Limitations. `experiments.py` now saves a random subset, and `plots.py` refuses single-class embeddings.
+- The reference list is embedded in `report.tex`, so it compiles without BibTeX. `report/report.pdf` (17 pages) compiles cleanly.

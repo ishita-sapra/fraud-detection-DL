@@ -112,9 +112,11 @@ class Runner:
     def evaluate(self, model, exp, name, test, test_name, seed, ablate=False, emb=False):
         if emb:
             p, e = predict(model, test, return_emb=True)
+            # Random subset (test sets are stored benign-first, so a prefix would be one class).
             k = min(3000, len(e))
+            idx = np.sort(np.random.default_rng(seed).choice(len(e), k, replace=False))
             np.savez_compressed(self.out / "embeddings" / f"{exp}__{name}__{test_name}__s{seed}.npz",
-                                emb=e[:k], y=test.y[:k], attack=test.meta.attack_type.to_numpy()[:k].astype(str))
+                                emb=e[idx], y=test.y[idx], attack=test.meta.attack_type.to_numpy()[idx].astype(str))
         else:
             p = predict(model, test)
         self.record(exp, name, test_name, seed, test.y, p, test.meta)
