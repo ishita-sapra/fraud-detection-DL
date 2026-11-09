@@ -123,3 +123,30 @@ Dated record of decisions, findings and issues. Newest entries are at the bottom
 - The notebook now writes to `PROJECT/results` and resumes from the existing `metrics.csv`.
 - Data prep is deterministic, so the splits match the Mac run.
 - Upload bundle: `colab_upload.zip` (code, notebook, results so far; 0.6 MB).
+
+## 2026-11-09
+
+### Colab run completed
+- The first Colab attempt used a TPU runtime. The code supports CUDA/MPS only, so it fell back to CPU, and data prep had not finished. Re-run on a **T4 GPU**: data prep took ~35 min, then all experiments resumed and finished (`=== run end`). Total: 65 evaluations.
+- Results were pulled from Drive (`DL_Project/results/metrics.csv`, `per_attack.csv`).
+
+### Key results (test ROC-AUC, seed 0)
+
+| Model | Kaggle-raw | Kaggle-clean | BanglaQR | BanglaQR-neutral |
+|---|---|---|---|---|
+| Length+version LR | 0.387 | 0.564 | 0.545 | 0.546 |
+| Pixel LR | 0.999 | 0.604 | 0.978 | 0.733 |
+| Char n-gram LR | 1.000 | **0.975** | 1.000 | 0.757 |
+| M1 CNN | 1.000 | 0.636 | 0.900 | 0.721 |
+| M2 ViT | – | 0.600 | 0.646 | 0.617 |
+| M3 payload | 1.000 | 0.920 | 1.000 | 0.721 |
+| M4 fusion | 1.000 | 0.903 | 1.000 | **0.753** |
+| M3-pre / M4-pre | – | – | 1.000 / 1.000 | 0.717 / 0.740 |
+
+- **H is not supported on Kaggle-clean:** M4 0.903 [0.895, 0.910] vs M3 0.920 [0.913, 0.927].
+- **M4 ablation:** zeroing the image gives 0.889 on clean and 0.752 on neutral, so the image adds little at test time.
+- **BanglaQR-neutral:** URL-injection recall is M4 1.00 vs M3 0.46 (M3-pre 0.70). Redirection recall is ≈0 for every payload model, because a valid code pointing to a different real account is undetectable from the QR alone. This puts the AUC ceiling near 0.75, which M4 reaches.
+- **E4 zero-shot (Kaggle-clean → BanglaQR):** AUC 0.36–0.60, and every model flags 100% of codes as malicious.
+- **E5 (unseen attack type):** all models at chance (0.35–0.55).
+- **E6 (unseen provider):** mean AUC M1 0.586, M3 0.936, M4 0.941.
+- **Report:** results, discussion, limitations and the iteration-2 plan are written in `report/report.tex`. An unverified prior-work accuracy figure was removed from the comparison table.

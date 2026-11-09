@@ -20,7 +20,44 @@
 \maketitle
 
 \section*{Summary}
-\RES{to be written once results are in}
+
+\textbf{Question.} Does a model that sees both the QR image and the decoded payment payload detect fraudulent QR codes better than a model that sees only one of them?
+
+\textbf{What we did.}
+\begin{itemize}
+  \item Reviewed the literature.
+  \item Audited the datasets.
+  \item Built four models (CNN, ViT, payload Transformer, late fusion) and three classical baselines.
+  \item Ran six experiments on four datasets.
+\end{itemize}
+
+\textbf{Main findings.}
+\begin{enumerate}
+  \item \textbf{Both public datasets we planned to use leak their labels.}
+  \begin{itemize}
+    \item On the raw Kaggle set, every model reaches AUC $\approx 1.00$, including a plain pixel logistic regression (0.999). The models are reading a row number hidden in each code, not detecting phishing.
+    \item On BanglaQR-Quish, a two-rule baseline reaches 99.9\%.
+  \end{itemize}
+  We built a leak-free Kaggle rebuild and a neutralised BanglaQR test set to measure the real task.
+  \item \textbf{On clean data, the hypothesis is not supported.}
+  \begin{itemize}
+    \item On Kaggle-clean, the fusion model (AUC 0.903) does \emph{not} beat the payload-only model (0.920).
+    \item Image-only models reach only 0.60--0.64.
+    \item A character $n$-gram baseline beats every deep model (0.975).
+  \end{itemize}
+  \item \textbf{Fusion does help on neutralised payment codes, but not because of the image.}
+  \begin{itemize}
+    \item Fusion is the best deep model on neutralised BanglaQR (AUC 0.753 vs 0.721 for payload-only) and catches 100\% of URL-injection attacks (payload-only catches 46\%).
+    \item Zeroing the image branch at test time leaves the score unchanged (0.752). The gain comes from training the two branches \emph{together}, not from the image at prediction time.
+  \end{itemize}
+  \item \textbf{Generalisation is the weak point.}
+  \begin{itemize}
+    \item Models fail completely on attack types they never saw (AUC $\approx 0.5$).
+    \item They fail to transfer from generic phishing to payment codes ($\le 0.60$).
+    \item Payload models do generalise to unseen payment providers (mean AUC 0.94).
+  \end{itemize}
+  \item \textbf{Payment redirection to a real-looking account cannot be detected from the QR code alone.} Every model's recall drops to $\approx 0$ on the neutralised redirections. Detecting it needs outside information, such as a registry of each merchant's genuine account.
+\end{enumerate}
 
 \tableofcontents
 \newpage
@@ -205,12 +242,12 @@ B-len & Payload length + QR version & Logistic regression; measures how much ``s
 \begin{itemize}
   \item Optimiser: AdamW with weight decay 0.05, 5\% warm-up then cosine decay, batch size 128.
   \item Learning rates: $3\times10^{-4}$ for the ResNet backbone, $10^{-4}$ for the ViT, $5\times10^{-4}$--$10^{-3}$ for the other parameters.
-  \item Epochs: 5 for the image and fusion models, 10 for the payload model.
+  \item Epochs: 5 for the image and fusion models, 10 for the payload model, and 3 for the held-out-split runs (E5, E6), which train on 6,000 pairs.
   \item Checkpointing: we keep the epoch with the best validation AUC.
   \item Augmentation: light, on images only (small rotation, scale and shift, blur, contrast, noise). It never crops away the corner patterns a scanner needs.
   \item Staged training, as in the proposal: ``M4-pre'' starts from the image and payload encoders trained on Kaggle-clean, then fine-tunes on BanglaQR.
 \end{itemize}
-Training ran on an Apple M3 Pro GPU (MPS) with one seed. The Colab notebook reproduces everything on a T4.
+Training used one seed. E1's baselines, M1 and M3 ran on an Apple M3 Pro GPU (MPS); everything else ran on a Google Colab T4 GPU. The runner resumes from saved results, and the data pipeline is deterministic, so both machines used identical splits.
 
 \paragraph{Metrics.} We report accuracy, precision, recall, F1 (at threshold 0.5) and ROC-AUC. AUC comes with a 95\% bootstrap confidence interval (1000 resamples). For BanglaQR we also report recall for each attack type.
 
@@ -236,17 +273,312 @@ E6 & BanglaQR, one provider held out & Do models generalise to new providers? \\
 
 %=====================================================================
 \section{Results}
-\RES{results sections}
+
+All numbers come from one training run (seed 0) and are measured on held-out test sets: 6,000 codes for each Kaggle set and 7,500 for each BanglaQR set. ``AUC'' is ROC-AUC, where 1.0 is perfect and 0.5 is coin-flipping. The 95\% bootstrap intervals are about $\pm0.01$ for every AUC below 0.99, so differences larger than about 0.02 are reliable.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Test ROC-AUC of every model on every test set. Bold marks the best deep model in each column.}
+\label{tab:main}
+\begin{tabular}{lcccc}
+\toprule
+Model & \shortstack{Kaggle-raw\\(E1)} & \shortstack{Kaggle-clean\\(E2)} & \shortstack{BanglaQR\\(E3)} & \shortstack{BanglaQR-neutral\\(E3)} \\
+\midrule
+Length + QR version LR & 0.387 & 0.564 & 0.545 & 0.546 \\
+Pixel LR               & 0.999 & 0.604 & 0.978 & 0.733 \\
+Char $n$-gram LR       & 1.000 & 0.975 & 1.000 & 0.757 \\
+\midrule
+M1 CNN (image)         & 1.000 & 0.636 & 0.900 & 0.721 \\
+M2 ViT (image)         & ---   & 0.600 & 0.646 & 0.617 \\
+M3 Transformer (payload) & 1.000 & \textbf{0.920} & 1.000 & 0.721 \\
+M3, pretrained on Kaggle-clean & --- & --- & 1.000 & 0.717 \\
+M4 Fusion              & 1.000 & 0.903 & 1.000 & \textbf{0.753} \\
+M4 Fusion, pretrained  & ---   & ---   & 1.000 & 0.740 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig_main_auc}
+\caption{Test ROC-AUC with 95\% bootstrap intervals, for each test set.}
+\end{figure}
+
+\subsection{E1: the leak inflates every model to near-perfect}
+On the raw Kaggle set, every model except the length baseline scores AUC $\ge 0.999$.
+\begin{itemize}
+  \item \textbf{A plain logistic regression on pixels reaches 0.999.} Prior work reports high accuracy on this set; this shows such numbers can be reached without learning anything about phishing.
+  \item \textbf{The fusion model's image branch alone reaches 0.767.} With its payload branch switched off, M4 still scores well above chance from the picture alone, because the leaked row number is drawn into the QR pattern.
+\end{itemize}
+
+\subsection{E2: the main test of the hypothesis (Kaggle-clean)}
+\begin{table}[H]
+\centering
+\small
+\caption{Kaggle-clean, full metrics at threshold 0.5.}
+\begin{tabular}{lccccc}
+\toprule
+Model & Acc & Prec & Rec & F1 & AUC \\
+\midrule
+Length + QR version LR & 0.556 & 0.569 & 0.459 & 0.508 & 0.564 \\
+Pixel LR & 0.569 & 0.565 & 0.594 & 0.579 & 0.604 \\
+Char $n$-gram LR & \textbf{0.920} & \textbf{0.930} & \textbf{0.908} & \textbf{0.919} & \textbf{0.975} \\
+M1 CNN (image) & 0.600 & 0.604 & 0.577 & 0.590 & 0.636 \\
+M2 ViT (image) & 0.575 & 0.586 & 0.509 & 0.545 & 0.600 \\
+M3 Transformer (payload) & 0.839 & 0.856 & 0.814 & 0.834 & 0.920 \\
+M4 Fusion & 0.819 & 0.846 & 0.779 & 0.811 & 0.903 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Fusion does not beat the best single modality.} M4 reaches 0.903 [0.895, 0.910], against 0.920 [0.913, 0.927] for M3. The intervals do not overlap.
+  \item \textbf{Inside the fusion model, the image does add a little.} M4 with its image branch zeroed drops to 0.889. But the payload branch trained inside M4 ends up weaker than M3 trained alone, so the total is lower.
+  \item \textbf{Image-only models are weak once the leak is gone.} M1 scores 0.636 and M2 0.600, only a little above the length + version baseline (0.564). This answers our secondary question: on clean data, most of what the image ``knows'' is how long the payload is.
+  \item \textbf{The classical character $n$-gram model beats every deep model} (0.975). With 28k training URLs and 10 epochs, our character Transformer has not caught up with a well-regularised bag of $n$-grams.
+\end{itemize}
+
+\subsection{E3: payment QR codes (BanglaQR), original vs.\ neutralised}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{fig_neutral_dumbbell}
+\caption{AUC on the original BanglaQR test set (gray) and on the neutralised version (coloured). Every model drops sharply once the generator's giveaway strings are removed.}
+\end{figure}
+
+\paragraph{Original test set.} Every payload model is perfect (AUC 1.000), as the audit predicted.
+
+The image models are more interesting:
+\begin{itemize}
+  \item The pixel baseline reaches 0.978 and M1 0.900, even though every image is the same QR version and size.
+  \item The reason is that, with a fixed layout, each field of the payload is always drawn into the same region of the QR grid. A pixel model can therefore ``read'' whether the provider field holds \texttt{com.bkash} or a long URL, and whether an account starts with \texttt{9999}.
+\end{itemize}
+
+\paragraph{Neutralised test set.} Every model drops to AUC 0.62--0.76. Table~\ref{tab:attack} breaks this down by attack type.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Detection rate (recall) per attack type and false-positive rate on benign codes, on the neutralised test set (threshold 0.5).}
+\label{tab:attack}
+\begin{tabular}{lccc}
+\toprule
+Model & URL injection & Redirection & False positives \\
+\midrule
+Char $n$-gram LR & 0.16 & 0.00 & 0.00 \\
+Pixel LR & 0.92 & 0.08 & 0.08 \\
+M1 CNN (image) & 0.86 & 0.10 & 0.11 \\
+M2 ViT (image) & 0.71 & 0.37 & 0.37 \\
+M3 Transformer (payload) & 0.46 & 0.00 & 0.00 \\
+M3 pretrained & 0.70 & 0.00 & 0.00 \\
+M4 Fusion & \textbf{1.00} & 0.00 & 0.00 \\
+M4 Fusion pretrained & 0.83 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{URL injection with a real phishing link.}
+  \begin{itemize}
+    \item The fusion model catches all of them with almost no false alarms.
+    \item The payload-only model catches only 46\%: it largely memorised the placeholder \texttt{example.test}.
+    \item Pretraining on Kaggle-clean URLs helps the payload model (46\% $\rightarrow$ 70\%).
+  \end{itemize}
+  \item \textbf{Redirection to another merchant's real account.} No model detects it. The neutralised codes are genuinely valid payment codes whose account belongs to a different, real shop, so nothing in the QR code itself reveals the fraud. M2's 37\% recall comes with a 37\% false-positive rate, which is chance.
+  \item \textbf{The ceiling.} Because half of the malicious test codes are undetectable redirections, the best achievable AUC is about 0.75, and M4 reaches it (0.753).
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig_per_attack}
+\caption{Recall per attack type and false-positive rate, on the original and the neutralised BanglaQR test sets.}
+\end{figure}
+
+\subsection{Which modality does the fusion model rely on?}
+We re-ran M4 with one branch's embedding set to zero:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+Test set & M4 (both) & Image zeroed & Payload zeroed \\
+\midrule
+Kaggle-raw & 1.000 & 1.000 & 0.767 \\
+Kaggle-clean & 0.903 & 0.889 & 0.544 \\
+BanglaQR & 1.000 & 1.000 & 0.521 \\
+BanglaQR-neutral & 0.753 & 0.752 & 0.514 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The fusion model leans almost entirely on the payload. The image branch matters only on Kaggle-raw, where it carries the leak, and slightly on Kaggle-clean. On BanglaQR-neutral, M4 beats M3 by about 0.03, yet the gain survives zeroing the image. So the improvement comes from \emph{training} the payload encoder jointly with an image branch, which seems to act as a regulariser against memorising \texttt{example.test}. It does not come from using image information at test time.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{fig_fusion_ablation}
+\caption{Fusion model AUC with both branches, with the image branch zeroed, and with the payload branch zeroed.}
+\end{figure}
+
+\subsection{E4: transfer from generic phishing to payment QR}
+Models trained on Kaggle-clean and tested directly on BanglaQR reach AUC 0.49 (M1), 0.50 (M2), 0.60 (M3) and 0.36 (M4).
+\begin{itemize}
+  \item At threshold 0.5, all four call \emph{every} BanglaQR code malicious: 100\% false positives.
+  \item To a model trained on URLs, a 230-character EMVCo payment string looks like an extremely suspicious URL.
+  \item Knowledge of generic URL phishing does not transfer to payment-payload fraud. Staged pretraining also gives no measurable benefit on the original test set (all scores are already 1.000) and is mixed on the neutralised set: M3-pre 0.717 vs M3 0.721, M4-pre 0.740 vs M4 0.753.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{fig_transfer}
+\caption{AUC in-domain on Kaggle-clean, zero-shot on BanglaQR, and in-domain on BanglaQR.}
+\end{figure}
+
+\subsection{E5 and E6: unseen attack types and unseen providers}
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+Held out (never seen in training) & M1 (image) & M3 (payload) & M4 (fusion) \\
+\midrule
+Attack: URL injection & 0.509 & 0.476 & 0.348 \\
+Attack: redirection & 0.496 & 0.553 & 0.485 \\
+\midrule
+Provider: bKash & 0.693 & 0.997 & 0.999 \\
+Provider: DBBL/NexusPay & 0.496 & 0.902 & 0.867 \\
+Provider: MTB & 0.498 & 0.788 & 0.846 \\
+Provider: Nagad & 0.605 & 0.994 & 0.996 \\
+Provider: TallyPay & 0.637 & 0.999 & 0.998 \\
+\midrule
+Mean over providers & 0.586 & 0.936 & \textbf{0.941} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Unseen attack types: no model generalises at all} (AUC 0.35--0.55). A model trained only on redirections has no idea that a URL in the provider field is suspicious, and vice versa. The models learn the specific attack, not a general notion of ``tampered payment code''.
+  \item \textbf{Unseen providers: the payload models generalise well.} The attack patterns are shared across providers. Fusion is slightly better on average (0.941 vs 0.936) and best on 3 of 5 providers, but the difference is within noise. Image-only M1 stays near chance.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig_hard_splits}
+\caption{AUC when one attack type (left) or one provider (right) is held out of training.}
+\end{figure}
+
+\subsection{Further diagnostics}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig_roc}
+\caption{ROC curves of the four deep models on each test set.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig_training_curves}
+\includegraphics[width=\textwidth]{fig_loss_curves}
+\caption{Validation AUC (top), and training and validation loss (bottom), per epoch.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{fig_confusion_m4}
+\caption{Confusion matrices of the fusion model (rows normalised).}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{fig_tsne_m4}
+\caption{t-SNE of the fusion model's 512-dimensional joint embedding for 2,000 test codes.}
+\end{figure}
+
+\subsection{Comparison with published numbers}
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{p{2.6cm}Yp{2.2cm}p{3.6cm}}
+\toprule
+Setting & Approach & Published & Ours \\
+\midrule
+Image-only quishing & CNN (CIC-Trap4Phish) & F1 0.883 & F1 0.590 (M1, Kaggle-clean) \\
+Image-only quishing & Pixels $\rightarrow$ LightGBM (Trad \& Chehab) & AUC 0.913 & AUC 0.604 (pixel LR, Kaggle-clean) \\
+Payload-only quishing & ModernBERT on URL (CIC-Trap4Phish) & F1 0.993 & F1 0.919 ($n$-gram), 0.834 (M3) \\
+Leaky Kaggle QR set & CNN+LSTM/GRU (CMES 2026) & ``high'' (see paper) & 99.4\% acc.\ (M1), 98.7\% (pixel LR) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+These comparisons are across different datasets, so they are indicative only. Our image-only scores are much lower than published ones because our Kaggle-clean rebuild removes the giveaways that image models can exploit. On the leaky set, even a pixel logistic regression is near-perfect.
 
 %=====================================================================
 \section{Discussion}
-\RES{discussion}
+
+\paragraph{Is hypothesis H supported?} Not in the form we proposed.
+\begin{itemize}
+  \item On the clean generic-phishing data, fusing the image with the payload does not beat the payload alone.
+  \item On neutralised payment codes, the fusion model is the best deep model, but the improvement does not come from the image at prediction time.
+\end{itemize}
+The root cause is that \textbf{a clean, computer-rendered QR image contains nothing that is not already in its payload}: we showed that re-rendering a payload reproduces the image pixel for pixel. An image model can at best re-learn the payload, slowly and imperfectly, through the QR encoding. Fusion can only help when the image carries \emph{independent} evidence, for example:
+\begin{itemize}
+  \item a sticker pasted over a genuine code;
+  \item printing and camera distortion;
+  \item non-standard styling.
+\end{itemize}
+None of today's public datasets contains that.
+
+\paragraph{What does the image alone reveal? (secondary question)}
+\begin{itemize}
+  \item \textbf{Leaky data:} almost everything, because the leak is drawn into the pattern.
+  \item \textbf{Clean data with an automatic QR version:} little (AUC 0.60--0.64), and much of it is payload length (the length + version baseline alone gets 0.56).
+  \item \textbf{Fixed-layout payment codes:} more than expected (0.90 original, 0.72 neutralised). Each payload field lands in the same place, so a pixel model can partly ``read'' the fields.
+\end{itemize}
+In every case the image signal is a re-encoding of the payload, consistent with Trad \& Chehab's own interpretation.
+
+\paragraph{What our results say about the benchmarks.} Near-perfect scores on the raw Kaggle set and on BanglaQR-Quish should not be taken as evidence of fraud detection.
+\begin{itemize}
+  \item Our neutralised test shows that payload models trained on BanglaQR memorise the generator's placeholders. Payload-only M3 catches only 46\% of URL injections once \texttt{example.test} is replaced by a real phishing link.
+  \item Our leave-one-attack-out test shows they learn nothing that transfers to a new attack type.
+\end{itemize}
+We believe these checks (pair-grouped splits, artifact-neutralised tests, held-out attack types) should be standard for this task.
+
+\paragraph{Redirection is a different problem.} Swapping a shop's account for another real-looking account produces a perfectly valid payment code. No model that sees only the QR code can catch it, which is why recall on neutralised redirections is 0. Detecting it needs context: a registry of each merchant's genuine account (which payment providers have), the merchant's location, or the history of that code. This is the most important practical finding for payment-QR fraud.
+
+\paragraph{Fusion as a regulariser.} The one consistent benefit of the fusion model was a better \emph{payload} encoder: URL-injection recall rose from 46\% to 100\% on neutralised codes, with the same gain when the image was zeroed at test time. We do not yet know why. Two plausible explanations, to test in iteration 2:
+\begin{itemize}
+  \item training alongside a second branch slows the payload branch's memorisation of exact strings;
+  \item the different learning rates and dropout in the fusion head act as stronger regularisation.
+\end{itemize}
 
 \section{Limitations}
-\RES{limitations}
+\begin{itemize}
+  \item \textbf{One seed.} Each number comes from a single training run. The bootstrap intervals capture test-set noise but not training noise. Differences under about 0.02 AUC should not be over-read.
+  \item \textbf{Short training.} 5 epochs for image and fusion models, 10 for the payload model, chosen to fit the time budget. The payload Transformer is still beaten by a character $n$-gram baseline, which suggests it is under-trained or too small.
+  \item \textbf{Smaller ViT.} We used ViT-S/16 instead of the proposed ViT-B/16, for speed.
+  \item \textbf{Synthetic, clean images only.} No printed or photographed QR codes, so the image modality never gets independent evidence.
+  \item \textbf{CIC-Trap4Phish not yet used.} It needs a registration form and is about 1M images.
+  \item \textbf{Our neutralisation is one choice.}
+  \begin{itemize}
+    \item Phishing URLs for injections come from the same URL corpus as Kaggle-clean.
+    \item Redirection donors are real benign accounts of the same provider, which makes redirection undetectable by construction.
+  \end{itemize}
+  \item \textbf{Different label meanings across datasets.} ``Malicious'' means a phishing URL in Kaggle but a tampered payment field in BanglaQR. Zero-shot transfer is therefore partly a test of a different task.
+\end{itemize}
 
 \section{Plan for iteration 2}
-\RES{plan}
+\begin{enumerate}
+  \item \textbf{Give the image independent evidence.} Simulate the real attack: paste a fraudulent code as a ``sticker'' over a genuine one and print/photograph-style distort it (perspective, blur, glare, partial occlusion). Then test whether fusion beats payload-only when the image shows tampering the payload cannot.
+  \item \textbf{Add context for redirection.} Add a merchant--account consistency feature (a registry lookup) as a third input, and test whether it recovers redirection detection.
+  \item \textbf{Stronger payload encoder.} Possible routes:
+  \begin{itemize}
+    \item a field-aware EMVCo encoder (an embedding per tag plus a value encoder);
+    \item a pretrained URL/character model;
+    \item longer training;
+    \item fusing with the $n$-gram features.
+  \end{itemize}
+  \item \textbf{Better fusion.} Cross-attention or gated fusion, and modality dropout so the model keeps working if decoding fails. Also test the ``fusion as regulariser'' effect directly.
+  \item \textbf{CIC-Trap4Phish} as a third dataset, using the same leak audit.
+  \item \textbf{Three seeds} for every experiment (the \texttt{full} profile), and tune the decision threshold on the validation set.
+\end{enumerate}
 
 \section{Reproducing this work}
 \begin{itemize}
