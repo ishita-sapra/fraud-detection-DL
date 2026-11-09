@@ -1,0 +1,6 @@
+exp,model,test,seed,recall[malicious_url],fpr[benign]
+E1_kaggle_raw,B-ngram,kaggle_raw,0,0.995,0.0
+E1_kaggle_raw,B-len,kaggle_raw,0,0.106,0.054
+E1_kaggle_raw,B-pix,kaggle_raw,0,0.9956666666666667,0.021
+E1_kaggle_raw,M1,kaggle_raw,0,0.9883333333333333,0.0
+E1_kaggle_raw,M3,kaggle_raw,0,1.0,0.0003333333333333333

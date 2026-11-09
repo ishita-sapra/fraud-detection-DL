@@ -1,0 +1,32 @@
+=== run start Fri Oct 23 04:03:35 2026 profile=fast device=mps
+   -> B-ngram    on kaggle_raw         acc 0.9975 f1 0.9975 auc 1.0000 [1.0000,1.0000]
+   -> B-len      on kaggle_raw         acc 0.5260 f1 0.1828 auc 0.3875 [0.3712,0.4035]
+   -> B-pix      on kaggle_raw         acc 0.9873 f1 0.9874 auc 0.9989 [0.9981,0.9995]
+[E1_kaggle_raw] train M1 seed=0 n_train=28000
+  ep 1/5 loss 0.4158 val_loss 0.2377 val_auc 0.9846 acc 0.8953 (183s)
+  ep 2/5 loss 0.0740 val_loss 0.0703 val_auc 0.9994 acc 0.9723 (183s)
+  ep 3/5 loss 0.0207 val_loss 0.0210 val_auc 0.9998 acc 0.9923 (182s)
+  ep 4/5 loss 0.0085 val_loss 0.0127 val_auc 0.9999 acc 0.9960 (183s)
+  ep 5/5 loss 0.0084 val_loss 0.0119 val_auc 0.9999 acc 0.9958 (181s)
+   -> M1         on kaggle_raw         acc 0.9942 f1 0.9941 auc 1.0000 [0.9999,1.0000]
+[E1_kaggle_raw] train M3 seed=0 n_train=28000
+  ep 1/10 loss 0.2076 val_loss 0.0077 val_auc 1.0000 acc 0.9988 (136s)
+  ep 2/10 loss 0.0021 val_loss 0.0001 val_auc 1.0000 acc 1.0000 (140s)
+  ep 3/10 loss 0.0001 val_loss 0.0008 val_auc 1.0000 acc 0.9998 (134s)
+  ep 4/10 loss 0.0010 val_loss 0.0000 val_auc 1.0000 acc 1.0000 (141s)
+  ep 5/10 loss 0.0000 val_loss 0.0000 val_auc 1.0000 acc 1.0000 (140s)
+  ep 6/10 loss 0.0000 val_loss 0.0000 val_auc 1.0000 acc 1.0000 (143s)
+  ep 7/10 loss 0.0000 val_loss 0.0000 val_auc 1.0000 acc 1.0000 (135s)
+  ep 8/10 loss 0.0000 val_loss 0.0000 val_auc 1.0000 acc 1.0000 (135s)
+  ep 9/10 loss 0.0000 val_loss 0.0000 val_auc 1.0000 acc 1.0000 (135s)
+  ep 10/10 loss 0.0000 val_loss 0.0000 val_auc 1.0000 acc 1.0000 (137s)
+   -> M3         on kaggle_raw         acc 0.9998 f1 0.9998 auc 1.0000 [1.0000,1.0000]
+[E1_kaggle_raw] train M4 seed=0 n_train=28000
+  ep 1/5 loss 0.1822 val_loss 0.0046 val_auc 1.0000 acc 0.9980 (375s)
+  ep 2/5 loss 0.0007 val_loss 0.0000 val_auc 1.0000 acc 1.0000 (2569s)
+  ep 3/5 loss 0.0008 val_loss 0.0000 val_auc 1.0000 acc 1.0000 (4408s)
+  ep 4/5 loss 0.0001 val_loss 0.0000 val_auc 1.0000 acc 1.0000 (6731s)
+=== run start Fri Oct 23 13:12:12 2026 profile=fast device=mps (resuming with 5 finished evaluations)
+[E1_kaggle_raw] train M4 seed=0 n_train=28000
+  ep 1/5 loss 0.1622 val_loss 0.0003 val_auc 1.0000 acc 1.0000 (198s)
+  ep 2/5 loss 0.0015 val_loss 0.0030 val_auc 1.0000 acc 0.9992 (197s)
