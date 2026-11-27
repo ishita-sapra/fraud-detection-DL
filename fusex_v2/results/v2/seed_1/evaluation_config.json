@@ -1,0 +1,23 @@
+{
+  "thresholds": {
+    "QR-FuseX (cross-attention + gate)": 0.4998705920024804,
+    "QR-FuseX image head (joint-trained)": 0.6300156766474249,
+    "QR-FuseX payload head (joint-trained)": 0.5023924284614623,
+    "Standalone image CNN": 0.4015122879892608,
+    "Standalone payload Transformer": 0.9923802893757842,
+    "Char n-gram LR (shortcut baseline)": 0.093552203987568
+  },
+  "best_unimodal": "Standalone payload Transformer",
+  "seed": 1,
+  "img_size": 138,
+  "max_bytes": 384,
+  "label_positive": "malicious",
+  "selection": "max mean F1 over original+neutralised val (median of ties), per model",
+  "version": "v2",
+  "aug_p": 0.5,
+  "aux_weights": [
+    1.0,
+    1.0,
+    1.0
+  ]
+}
