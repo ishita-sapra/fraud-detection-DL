@@ -1,0 +1,240 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{booktabs,tabularx,array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\setlist{itemsep=1pt,topsep=2pt}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{3pt}
+\input{tables/macros.tex}
+\makeatletter\newcommand{\inputtable}[1]{\@@input #1 }\makeatother
+\newcommand{\shot}[2]{\fbox{\includegraphics[width=#1\linewidth]{screenshots/#2}}}
+
+\title{\vspace{-1.2cm}\textbf{Group 41 --- Week 5 Progress Report}\\[3pt]\large QR-FuseX: cross-attention fusion for payment-QR fraud detection}
+\author{Deep Learning project}
+\date{27 November 2026}
+
+\begin{document}
+\maketitle
+
+%=====================================================================
+\section{Summary of work since the last review}
+At the last review the FuseX v1 notebook was ready but had not been run. Since then we:
+\begin{enumerate}
+  \item ran FuseX v1 and two separately trained single-modality baselines (image-only CNN, payload-only Transformer) on \textbf{3 random seeds};
+  \item analysed why FuseX had the lowest F1, by reloading the saved checkpoints and inspecting their scores;
+  \item built \textbf{FuseX v2} with three targeted changes, re-ran all three models on 3 seeds, and ran an \textbf{ablation} (3 seeds) to see which change mattered.
+\end{enumerate}
+
+\begin{table}[H]\centering\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}l cccc cccc@{}}
+\toprule
+& \multicolumn{4}{c}{\textbf{v1}} & \multicolumn{4}{c}{\textbf{v2}}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+Model & Orig.\ F1 & Neutr.\ F1 & Neutr.\ recall & Neutr.\ AUC & Orig.\ F1 & Neutr.\ F1 & Neutr.\ recall & Neutr.\ AUC\\
+\midrule
+\inputtable{tables/compact.tex}
+\bottomrule
+\end{tabular}}
+\caption{Headline results, mean over seeds 42, 1, 2 (F1 also $\pm$ s.d.). ``Orig.'' = original test split; ``Neutr.'' = artifact-neutralised test split (explained in Section~\ref{sec:setup}). Every value is read from the saved run outputs.}
+\label{tab:headline}
+\end{table}
+
+\textbf{In one sentence:} FuseX v2 fixes the v1 F1 deficit (\vonefxFone{} $\to$ \vtwofxFone{}, identical on every seed), but the single-modality models improved just as much, so FuseX is still \emph{not} meaningfully better than them --- all models now sit at an F1 ceiling of 0.661 that the data itself imposes.
+
+%=====================================================================
+\section{Setup, platform and environment}\label{sec:setup}
+\begin{itemize}
+  \item \textbf{Data:} BanglaQR-Quish v2, 50{,}000 payment-QR images = 25{,}000 benign/malicious twin pairs. Pair-grouped split 35{,}000 / 7{,}500 / 7{,}500 (train/val/test); no pair or payload string appears in two splits.
+  \item \textbf{Two test sets.} The \emph{original} test split is solved by generator artefacts: malicious payloads contain marker strings (\texttt{*.example.test} URLs, account prefixes \texttt{9999/7777/8888}, \texttt{DEAD} signatures), and a one-line rule on them gets AUC 0.994. We therefore also evaluate on a \emph{neutralised} test set: the same 3{,}750 test pairs with the markers replaced by realistic values (real malicious URLs from a public Kaggle list; account fields copied from a genuine benign merchant), QR re-rendered pixel-exactly. There the rule drops to AUC 0.502. \textbf{The neutralised set is the informative one.}
+  \item \textbf{Platform:} local MacBook, Apple M5 Pro GPU through PyTorch's MPS backend; VS Code with Jupyter notebooks; Python 3.12, PyTorch 2.15, scikit-learn 1.9. Notebooks were executed end-to-end with \texttt{jupyter nbconvert} on the same kernel VS Code uses; one run (3 models) takes 25--30 min.
+\end{itemize}
+
+\begin{figure}[H]\centering
+\shot{0.92}{01_vscode_config_device.jpg}
+\caption{Screenshot: the FuseX v2 notebook open in VS Code. The configuration cell sets image size, payload length, batch size, epochs, learning rate, and the v2 options (\texttt{AUG\_P}, \texttt{QRF\_AUX}); its output confirms training on the Apple GPU (\texttt{Device: mps}).}
+\end{figure}
+
+%=====================================================================
+\section{FuseX v1: architecture and hyperparameters}
+FuseX reads two views of each QR code: the image (138$\times$138 grey, exactly 2 pixels per QR module) and the decoded payload bytes. Both are turned into tokens, the views exchange information through bidirectional cross-attention, and a learned gate mixes three predictions (image-only, payload-only, joint).
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[node distance=5mm and 7mm,
+  box/.style={draw,rounded corners=2pt,align=center,font=\footnotesize,minimum height=8mm,fill=#1},
+  box/.default=white, >=Stealth]
+\node[box=gray!10] (img) {QR image\\$1{\times}138{\times}138$};
+\node[box=gray!10, below=14mm of img] (pay) {Payload bytes\\$\le 384$ tokens};
+\node[box=orange!12, right=of img] (cnn) {QR-CNN: 4$\times$[Conv3$\times$3 s2,\\BN, GELU] 32-48-64-96\\+ learned pos.\ emb.\\$\rightarrow$ 81 tokens $\times$ 96};
+\node[box=green!12, right=of pay] (tr) {Byte embed (258) + pos.\\2-layer pre-norm\\Transformer, 4 heads\\+ LayerNorm $\rightarrow L{\times}96$};
+\node[box=blue!10, right=12mm of cnn, yshift=-11mm] (xa) {Bidirectional\\cross-attention\\(4 heads each way)\\residual + LayerNorm};
+\node[box=blue!10, right=of xa] (cat) {concat\\{[}$i_v,p_v,i_a,p_b${]}\\$4{\times}96=384$};
+\node[box=orange!12, above=4mm of cat] (hi) {image head $\ell_i$};
+\node[box=green!12, below=4mm of cat] (hp) {payload head $\ell_p$};
+\node[box=blue!10, right=of cat] (hj) {joint MLP\\384$\to$128$\to$1\\$\ell_j$};
+\node[box=purple!10, below=4mm of hj] (gate) {gate MLP\\384$\to$64$\to$3\\softmax $g$};
+\node[box=purple!18, right=of hj] (out) {$\ell=\sum_k g_k\ell_k$\\$k\in\{i,p,j\}$};
+\draw[->] (img)--(cnn); \draw[->] (pay)--(tr);
+\draw[->] (cnn.east)--(xa); \draw[->] (tr.east)--(xa);
+\draw[->] (xa)--(cat); \draw[->] (cat)--(hj); \draw[->] (cat.south east) to[out=-30,in=180] (gate);
+\draw[->] (cnn.north east) to[out=20,in=180] (hi.west);
+\draw[->] (tr.south east) to[out=-15,in=180] (hp.west);
+\draw[->] (hj)--(out); \draw[->] (gate.east)--(out.south);
+\draw[->] (hi.east) to[out=0,in=110] (out.north);
+\draw[->] (hp.east) to[out=0,in=-110] ([xshift=3mm]out.south);
+\end{tikzpicture}}
+\caption{FuseX architecture (unchanged between v1 and v2; 542{,}054 parameters). $i_v,p_v$: pooled image/payload tokens; $i_a$, $p_b$: tokens after cross-attending to the other view.}
+\label{fig:arch}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Inputs & image 690\,px $\to$ 138\,px, $[0,1]$, mild brightness/contrast jitter; payload as bytes (vocabulary 258, max length 384, never truncated) \\
+Encoders & image: 4 stride-2 conv blocks (32/48/64/96 ch.) $\to$ 9$\times$9 tokens + positional embedding; payload: 2-layer Transformer, $d{=}96$, 4 heads, FFN 384, dropout 0.1 \\
+Fusion & cross-attention both ways ($d{=}96$, 4 heads); image, payload and joint heads; softmax gate over the three logits \\
+Baselines & standalone image CNN (105{,}601 params) and payload Transformer (285{,}793 params) with the same encoders; char 1--4-gram TF-IDF + logistic regression \\
+Optimisation & AdamW, lr $3{\times}10^{-4}$, weight decay $10^{-3}$, cosine schedule, batch 128, $\le$20 epochs, early-stopping patience 5, gradient clip 1.0 \\
+Regularisation & modality dropout: 10\% of images blanked, 10\% of payloads replaced by a MISSING token \\
+Loss (v1) & $\text{BCE}(\ell)+0.2\,\text{BCE}(\ell_i)+0.2\,\text{BCE}(\ell_p)+0.1\,\text{BCE}(\ell_j)$ \\
+Selection (v1) & best validation AP (ties: lower validation loss); per-model threshold that maximises validation F1 \\
+\bottomrule
+\end{tabularx}
+\caption{FuseX v1 specification and hyperparameters (from the notebook).}
+\label{tab:v1hp}
+\end{table}
+
+%=====================================================================
+\section{FuseX v1 results}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figures/f1_per_seed.pdf}
+\caption{F1 on the neutralised test set for each seed. Left: v1 --- FuseX is lowest on average and swings from 0.35 to 0.63 between seeds. Right: v2 (Section~\ref{sec:v2}). Dashed line: the 0.661 ceiling explained in Section~\ref{sec:why}.}
+\label{fig:f1}
+\end{figure}
+\begin{itemize}
+  \item \textbf{Original test set:} every payload-reading model scores F1 $\approx$ 1.000, so this set cannot tell fusion from payload-only (Table~\ref{tab:headline}).
+  \item \textbf{Neutralised test set:} FuseX v1 has the \textbf{lowest F1} (\vonefxFone~$\pm$~\vonefxFonesd) vs.\ \voneimFone{} image-only and \voneplFone{} payload-only. Its precision is 1.000 in every seed, so the whole gap is \textbf{recall} (\vonefxRec{} vs.\ \voneimRec).
+  \item AUCs are nearly equal (\vonefxAUC{} / \voneimAUC{} / \voneplAUC): ranking quality is similar; what differs is which frauds land above the decision threshold.
+\end{itemize}
+
+%=====================================================================
+\section{Why FuseX v1 underperformed}\label{sec:why}
+We reloaded the saved v1 checkpoints (no retraining) and inspected their scores.
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{There is a hard F1 ceiling.} Neutralised \emph{redirection} frauds score exactly like benign codes for every model (AUC 0.49--0.50): they are, by construction, a mix of two genuine benign payloads, so no QR-only model can see them. Catching all 1{,}850 \emph{URL-injection} frauds with no false alarms gives recall 0.493 and F1 = \textbf{0.661}, the best possible on this test set.
+  \item \textbf{FuseX learned the generator's marker string, not the fraud cue.} In training, every malicious code contains \texttt{example.test}, so detecting that string is enough. FuseX did not reliably learn the real cue (an unexpected URL in the merchant field): its URL-injection recall was \voneurl~$\pm$~\voneurlsd{} across seeds, and in seed 1 a quarter of these frauds scored 0.000 (Figure~\ref{fig:url}). The image CNN, which cannot read characters, caught $\ge$98\%.
+  \item \textbf{Validation could not see the problem.} Validation comes from the same generator, so FuseX and payload-only reach validation AP 1.000 after 1--2 epochs and all FuseX validation scores are pinned at 0 or 1 (Figure~\ref{fig:val}, left). Early stopping therefore kept FuseX at epoch 2--6, and its threshold fell at an arbitrary point (0.976--1.000).
+  \item \textbf{The gate ignored the image view:} 92--98\% of the gate's weight went to the joint logit and about 3\% to the image logit, and FuseX's internal image head was weaker than the standalone CNN (AUC 0.731 vs.\ 0.745).
+\end{enumerate}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figures/url_scores.pdf}
+\caption{FuseX scores on the 1{,}850 neutralised URL-injection frauds. v1 (red) gives many of them a score near 0 in seeds 42 and 1; v2 (blue) scores all of them near 1.}
+\label{fig:url}
+\end{figure}
+
+%=====================================================================
+\section{Changes from v1 to v2 and why}
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Neutralised training augmentation} (fixes problem 2). Each of the 8{,}765 training URL-injection codes gets a copy with the marker URL replaced by a real malicious URL (CRC recomputed, QR re-rendered and decoded back). In every epoch the copy replaces the original with probability 0.5, so the marker is no longer enough. Redirection codes are not augmented, because they have no detectable signal and would only add label noise. Applied to all three neural models, so the comparison stays fair.
+  \item \textbf{Neutralised validation set} (fixes problem 3). All 3{,}750 validation frauds are neutralised the same way. Checkpoints are chosen by the mean AP over original and neutralised validation, and each model's threshold maximises the mean F1 over both.
+  \item \textbf{Equal-weight auxiliary losses} (aimed at problem 4): image, payload and joint head weights go from 0.2/0.2/0.1 to 1.0/1.0/1.0.
+\end{enumerate}
+\textbf{Leakage checks (asserted in code):} the phishing-URL list is split by website, so the test (1{,}787 sites), training (22{,}007) and validation (5{,}393) URLs never share a site; no neutralised payload equals any real payload; the neutralised test set is rebuilt exactly as in v1, so v1 and v2 numbers compare directly. The architecture, optimiser, epochs and all other settings are unchanged (Table~\ref{tab:v1hp}).
+
+%=====================================================================
+\section{Model training (screenshots)}
+\begin{figure}[H]\centering
+\shot{0.95}{02_vscode_training_code.jpg}
+\caption{Screenshot: training code in VS Code. The FuseX loss with modality dropout and the three auxiliary terms (\texttt{AUX\_IMG}, \texttt{AUX\_PAY}, \texttt{AUX\_JOINT}), and the training loop that validates on both the original and the neutralised validation sets each epoch.}
+\end{figure}
+
+\begin{figure}[H]\centering
+\shot{0.95}{03_vscode_training_log.jpg}
+\caption{Screenshot: FuseX v2 training log (seed 42). Each epoch prints train loss/AP and validation loss/AP for original and neutralised validation (about 80\,s per epoch on the Apple GPU). Original-validation AP is stuck at 1.0000, while neutralised-validation AP ($\approx$0.82) still separates epochs. Training stops early and restores the best epoch (3), and the image-only baseline starts training.}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figures/val_signal.pdf}
+\caption{Validation AP per epoch for FuseX (blue), image-only (orange) and payload-only (green); solid/dashed/dotted = seeds 42/1/2. Left (v1): original validation saturates at 1.0 and cannot rank epochs. Right (v2): neutralised validation stays below its ceiling of $\approx$0.82 and gives early stopping a real signal.}
+\label{fig:val}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.82\linewidth]{figures/v2_seed42_training_curves.png}
+\caption{v2 training curves (seed 42, produced by the notebook): training/validation loss (left) and neutralised-validation AP (right) for all three models.}
+\end{figure}
+
+%=====================================================================
+\section{FuseX v2 results and comparison with v1}\label{sec:v2}
+\begin{itemize}
+  \item \textbf{FuseX neutralised F1 \vonefxFone~$\pm$~\vonefxFonesd{} $\to$ \vtwofxFone~$\pm$~\vtwofxFonesd}, the same on all three seeds (Figure~\ref{fig:f1}, right). Recall \vonefxRec{} $\to$ \vtwofxRec; URL-injection recall \voneurl{} $\to$ \vtwourl{} with \textbf{zero} false positives in every seed.
+  \item Original test: FuseX F1 stays 1.000. With the payload removed, FuseX's recall on the original test rose from 0.142 to 0.868 (still variable across seeds: $\pm$0.172).
+  \item \textbf{Baselines improved too}: payload-only \voneplFone{} $\to$ \vtwoplFone, image-only \voneimFone{} $\to$ \vtwoimFone. All three models now reach the 0.661 ceiling.
+\end{itemize}
+
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Run & Comparison & $\Delta$F1 mean [min, max] & $\Delta$AUC & $\Delta$AP & seeds\\
+\midrule
+\inputtable{tables/deltas.tex}
+\bottomrule
+\end{tabular}
+\caption{FuseX minus each single-modality model on the neutralised test set, paired by seed. ``Ablation'' = v2 with the v1 loss weights (Section~\ref{sec:abl}).}
+\label{tab:delta}
+\end{table}
+
+\begin{figure}[H]\centering
+\shot{0.95}{04_vscode_eval_output.jpg}
+\caption{Screenshot: evaluation cell output for v2 (seed 42). FuseX vs.\ the validation-chosen best single model (here the image CNN): $\Delta$F1 = +0.0161 on the original test and +0.0046 on the neutralised test; the classification report shows perfect precision and recall on the original test.}
+\end{figure}
+
+\begin{figure}[H]\centering
+\shot{0.95}{05_vscode_eval_plots.jpg}
+\caption{Screenshot: evaluation plots in the notebook (v2, seed 42). Confusion matrix, ROC curves for all models (FuseX 1.000 / 0.744 AUC on the original / neutralised test) and reliability diagram.}
+\end{figure}
+
+\subsection{Ablation: which change mattered?}\label{sec:abl}
+We re-trained v2 with the old v1 loss weights (0.2/0.2/0.1) on all 3 seeds. FuseX neutralised F1 was 0.6607 / 0.6601 / 0.6603, against 0.6607 on every seed for full v2, and URL-injection recall was 1.000 in both. \textbf{So the improvement comes from changes 1 and 2 (neutralised training data and neutralised validation); the loss-weight change (3) was not needed}, and it did not change the gate either (still $\approx$97\% joint, $\approx$1\% image). Note also that the char n-gram model is the same model in v1 and v2, yet its neutralised F1 goes from 0.000 to 0.658 just because its threshold is now chosen on neutralised validation. For FuseX v1, a better threshold alone would not have been enough: even the best threshold chosen on the test set gives only 0.617 (seed 42) and 0.490 (seed 1). The augmentation was also needed.
+
+%=====================================================================
+\section{Current status and next steps}
+\textbf{Done and verified:} v1 and v2 each run on 3 seeds, the ablation run on 3 seeds, diagnosis of the v1 failure, and a stable v2 that catches every neutralised URL-injection fraud with no false alarms.
+
+\noindent\textbf{Still unresolved:}
+\begin{itemize}
+  \item \textbf{FuseX is not meaningfully better than a single modality}: $\Delta$F1 is +0.0002 vs.\ payload-only and +0.003 vs.\ image-only, while $\Delta$AUC $\approx -0.005$ (Table~\ref{tab:delta}).
+  \item \textbf{The test set cannot show a fusion benefit}: every model hits the 0.661 ceiling, and the remaining errors are the 1{,}900 redirection frauds that no QR-only model can detect.
+  \item \textbf{The two views hold the same information}: each image is a pixel-exact render of its payload. The gate still relies almost entirely on the joint path.
+\end{itemize}
+\noindent\textbf{Next steps:}
+\begin{enumerate}
+  \item Build a test condition where the views differ: damaged, occluded or blurred QR codes that decode only partly or not at all, and sticker-over-sticker tampering, where the image can add evidence.
+  \item Revisit the gate, e.g.\ compute it from detached logits or regularise it to use both views, and measure the effect under degraded inputs.
+  \item Calibrate a separate threshold for the missing-payload case.
+\end{enumerate}
+
+\noindent\textbf{Files:}
+\begin{itemize}
+  \item v1 results: \texttt{QR\_Fraud\_Project/outputs/results\_v1/}
+  \item v2 notebook: \texttt{QR\_FuseX\_v2\_CrossAttention\_Fraud\_Detection.ipynb}
+  \item v2 results: \texttt{QR\_Fraud\_Project/outputs/QR\_FuseX\_v2/}
+  \item ablation: \texttt{outputs/QR\_FuseX\_v2\_ablation\_v1loss/}
+  \item report numbers and figures: \texttt{FuseX\_Progress\_Report/scripts/make\_assets.py}
+\end{itemize}
+\end{document}
