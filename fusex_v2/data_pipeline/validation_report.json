@@ -1,0 +1,277 @@
+{
+ "source": "github ishita-sapra/fraud-detection-DL, src/qrfraud/data.py @ f31d538 (+ documented FuseX-v2 extensions)",
+ "img_size": 138,
+ "checks": {
+  "base: 50,000 rows (no row lost in cleaning)": {
+   "ok": true,
+   "detail": 50000
+  },
+  "base: required columns present": {
+   "ok": true,
+   "detail": []
+  },
+  "base: no missing values in required columns": {
+   "ok": true,
+   "detail": {}
+  },
+  "base: dtypes (label int, text columns str)": {
+   "ok": true,
+   "detail": {
+    "image_name": "str",
+    "label": "int64",
+    "group": "str",
+    "attack_type": "str",
+    "provider": "str",
+    "payload": "str",
+    "payload_model": "str",
+    "split": "str"
+   }
+  },
+  "base: labels are {0,1} and balanced": {
+   "ok": true,
+   "detail": {
+    "0": 25000,
+    "1": 25000
+   }
+  },
+  "base: every group = exactly 1 benign + 1 malicious twin": {
+   "ok": true,
+   "detail": "25000 groups"
+  },
+  "base: no group spans two splits": {
+   "ok": true
+  },
+  "base: no payload string shared across splits": {
+   "ok": true,
+   "detail": 0
+  },
+  "base: split sizes 70/15/15": {
+   "ok": true,
+   "detail": {
+    "train": 35000,
+    "test": 7500,
+    "val": 7500
+   }
+  },
+  "base: attack types stratified across splits": {
+   "ok": true,
+   "detail": {
+    "payment_redirection": {
+     "test": 1875,
+     "train": 8750,
+     "val": 1875
+    },
+    "provider_gui_url_injection": {
+     "test": 1875,
+     "train": 8750,
+     "val": 1875
+    }
+   }
+  },
+  "base: every payload is valid EMVCo TLV with correct CRC": {
+   "ok": true
+  },
+  "base: payload length fits FuseX MAX_BYTES=384": {
+   "ok": true,
+   "detail": {
+    "max": 349,
+    "mean": 229.7
+   }
+  },
+  "base: images uint8 [50000,138,138], aligned with manifest": {
+   "ok": true,
+   "detail": [
+    50000,
+    138,
+    138
+   ]
+  },
+  "base: cached image == re-render of its decoded payload (sample)": {
+   "ok": true,
+   "detail": "200/200 identical"
+  },
+  "base: sentinel present in every original malicious payload (shortcut exists)": {
+   "ok": true
+  },
+  "test: all 3750 target malicious rows neutralised (none skipped)": {
+   "ok": true,
+   "detail": 3750
+  },
+  "test: no missing values": {
+   "ok": true
+  },
+  "test: rows belong to split 'test' and to known groups": {
+   "ok": true
+  },
+  "test: benign twins unchanged": {
+   "ok": true
+  },
+  "test: labels unchanged (malicious stay 1)": {
+   "ok": true
+  },
+  "test: every neutralised payload valid TLV + correct CRC": {
+   "ok": true
+  },
+  "test: neutralised payloads differ from their original malicious payload": {
+   "ok": true
+  },
+  "test: no neutralised payload equals any real payload": {
+   "ok": true
+  },
+  "test: URL-injection rows carry no 'example.test'": {
+   "ok": true
+  },
+  "test: URL injection changes only field 26.00 (+CRC)": {
+   "ok": true
+  },
+  "test: sentinel rule no longer separates classes": {
+   "ok": true,
+   "detail": {
+    "malicious_hit_rate": 0.0117,
+    "benign_hit_rate": 0.0128
+   }
+  },
+  "test: redirection rows keep no attack-changed field value": {
+   "ok": true,
+   "detail": "0 rows keep one"
+  },
+  "test: images uint8 [N,138,138] aligned with manifest": {
+   "ok": true,
+   "detail": [
+    7500,
+    138,
+    138
+   ]
+  },
+  "test: cached image == re-render of its payload (sample)": {
+   "ok": true,
+   "detail": "200/200 identical"
+  },
+  "val: all 3750 target malicious rows neutralised (none skipped)": {
+   "ok": true,
+   "detail": 3750
+  },
+  "val: no missing values": {
+   "ok": true
+  },
+  "val: rows belong to split 'val' and to known groups": {
+   "ok": true
+  },
+  "val: benign twins unchanged": {
+   "ok": true
+  },
+  "val: labels unchanged (malicious stay 1)": {
+   "ok": true
+  },
+  "val: every neutralised payload valid TLV + correct CRC": {
+   "ok": true
+  },
+  "val: neutralised payloads differ from their original malicious payload": {
+   "ok": true
+  },
+  "val: no neutralised payload equals any real payload": {
+   "ok": true
+  },
+  "val: URL-injection rows carry no 'example.test'": {
+   "ok": true
+  },
+  "val: URL injection changes only field 26.00 (+CRC)": {
+   "ok": true
+  },
+  "val: sentinel rule no longer separates classes": {
+   "ok": true,
+   "detail": {
+    "malicious_hit_rate": 0.0096,
+    "benign_hit_rate": 0.0096
+   }
+  },
+  "val: redirection rows keep no attack-changed field value": {
+   "ok": true,
+   "detail": "0 rows keep one"
+  },
+  "val: images uint8 [N,138,138] aligned with manifest": {
+   "ok": true,
+   "detail": [
+    7500,
+    138,
+    138
+   ]
+  },
+  "val: cached image == re-render of its payload (sample)": {
+   "ok": true,
+   "detail": "200/200 identical"
+  },
+  "train: all 8750 target malicious rows neutralised (none skipped)": {
+   "ok": true,
+   "detail": 8750
+  },
+  "train: no missing values": {
+   "ok": true
+  },
+  "train: rows belong to split 'train' and to known groups": {
+   "ok": true
+  },
+  "train: benign twins unchanged": {
+   "ok": true
+  },
+  "train: labels unchanged (malicious stay 1)": {
+   "ok": true
+  },
+  "train: every neutralised payload valid TLV + correct CRC": {
+   "ok": true
+  },
+  "train: neutralised payloads differ from their original malicious payload": {
+   "ok": true
+  },
+  "train: no neutralised payload equals any real payload": {
+   "ok": true
+  },
+  "train: URL-injection rows carry no 'example.test'": {
+   "ok": true
+  },
+  "train: URL injection changes only field 26.00 (+CRC)": {
+   "ok": true
+  },
+  "train: sentinel rule no longer separates classes": {
+   "ok": true,
+   "detail": {
+    "malicious_hit_rate": 0.0129,
+    "benign_hit_rate": 0.0129
+   }
+  },
+  "train: images uint8 [N,138,138] aligned with manifest": {
+   "ok": true,
+   "detail": [
+    17500,
+    138,
+    138
+   ]
+  },
+  "train: cached image == re-render of its payload (sample)": {
+   "ok": true,
+   "detail": "200/200 identical"
+  },
+  "URL hosts disjoint: test vs val": {
+   "ok": true
+  },
+  "URL hosts disjoint: test vs train": {
+   "ok": true
+  },
+  "URL hosts disjoint: val vs train": {
+   "ok": true
+  },
+  "_counts": {
+   "url_hosts": {
+    "test": 1790,
+    "val": 1850,
+    "train": 8446
+   },
+   "rows": {
+    "base": 50000,
+    "test": 7500,
+    "val": 7500,
+    "train": 17500
+   }
+  }
+ }
+}

@@ -1,0 +1,63 @@
+/Users/anvita/Documents/dl_project/data_pipeline/validate_and_finalise.py:68: Pandas4Warning: Starting with pandas version 4.0 all arguments of sum will be keyword-only.
+  check("base: attack types stratified across splits", (strat.div(strat.sum(1), axis=0).std() < 0.01).all(), strat.to_dict())
+PASS base: 50,000 rows (no row lost in cleaning)  ->  50000
+PASS base: required columns present  ->  []
+PASS base: no missing values in required columns  ->  {}
+PASS base: dtypes (label int, text columns str)  ->  {'image_name': 'str', 'label': 'int64', 'group': 'str', 'attack_type': 'str', 'provider': 'str', 'payload': 'str', 'payload_model': 'str', 'split': 'str'}
+PASS base: labels are {0,1} and balanced  ->  {0: 25000, 1: 25000}
+PASS base: every group = exactly 1 benign + 1 malicious twin  ->  25000 groups
+PASS base: no group spans two splits
+PASS base: no payload string shared across splits  ->  0
+PASS base: split sizes 70/15/15  ->  {'train': 35000, 'test': 7500, 'val': 7500}
+PASS base: attack types stratified across splits  ->  {'payment_redirection': {'test': 1875, 'train': 8750, 'val': 1875}, 'provider_gui_url_injection': {'test': 1875, 'train': 8750, 'val': 1875}}
+PASS base: every payload is valid EMVCo TLV with correct CRC
+PASS base: payload length fits FuseX MAX_BYTES=384  ->  {'max': 349, 'mean': 229.7}
+PASS base: images uint8 [50000,138,138], aligned with manifest  ->  (50000, 138, 138)
+PASS base: cached image == re-render of its decoded payload (sample)  ->  200/200 identical
+PASS base: sentinel present in every original malicious payload (shortcut exists)
+PASS test: all 3750 target malicious rows neutralised (none skipped)  ->  3750
+PASS test: no missing values
+PASS test: rows belong to split 'test' and to known groups
+PASS test: benign twins unchanged
+PASS test: labels unchanged (malicious stay 1)
+PASS test: every neutralised payload valid TLV + correct CRC
+PASS test: neutralised payloads differ from their original malicious payload
+PASS test: no neutralised payload equals any real payload
+PASS test: URL-injection rows carry no 'example.test'
+PASS test: URL injection changes only field 26.00 (+CRC)
+PASS test: sentinel rule no longer separates classes  ->  {'malicious_hit_rate': 0.0117, 'benign_hit_rate': 0.0128}
+PASS test: redirection rows keep no attack-changed field value  ->  0 rows keep one
+PASS test: images uint8 [N,138,138] aligned with manifest  ->  (7500, 138, 138)
+PASS test: cached image == re-render of its payload (sample)  ->  200/200 identical
+PASS val: all 3750 target malicious rows neutralised (none skipped)  ->  3750
+PASS val: no missing values
+PASS val: rows belong to split 'val' and to known groups
+PASS val: benign twins unchanged
+PASS val: labels unchanged (malicious stay 1)
+PASS val: every neutralised payload valid TLV + correct CRC
+PASS val: neutralised payloads differ from their original malicious payload
+PASS val: no neutralised payload equals any real payload
+PASS val: URL-injection rows carry no 'example.test'
+PASS val: URL injection changes only field 26.00 (+CRC)
+PASS val: sentinel rule no longer separates classes  ->  {'malicious_hit_rate': 0.0096, 'benign_hit_rate': 0.0096}
+PASS val: redirection rows keep no attack-changed field value  ->  0 rows keep one
+PASS val: images uint8 [N,138,138] aligned with manifest  ->  (7500, 138, 138)
+PASS val: cached image == re-render of its payload (sample)  ->  200/200 identical
+PASS train: all 8750 target malicious rows neutralised (none skipped)  ->  8750
+PASS train: no missing values
+PASS train: rows belong to split 'train' and to known groups
+PASS train: benign twins unchanged
+PASS train: labels unchanged (malicious stay 1)
+PASS train: every neutralised payload valid TLV + correct CRC
+PASS train: neutralised payloads differ from their original malicious payload
+PASS train: no neutralised payload equals any real payload
+PASS train: URL-injection rows carry no 'example.test'
+PASS train: URL injection changes only field 26.00 (+CRC)
+PASS train: sentinel rule no longer separates classes  ->  {'malicious_hit_rate': 0.0129, 'benign_hit_rate': 0.0129}
+PASS train: images uint8 [N,138,138] aligned with manifest  ->  (17500, 138, 138)
+PASS train: cached image == re-render of its payload (sample)  ->  200/200 identical
+PASS URL hosts disjoint: test vs val
+PASS URL hosts disjoint: test vs train
+PASS URL hosts disjoint: val vs train
+
+ALL 59 CHECKS PASSED -> final dataset written to /Users/anvita/Documents/dl_project/data/final/banglaqr_fusex_v2

@@ -1,0 +1,11 @@
+--- config_py_original_f31d538.py	2026-11-27 14:53:11
++++ qrfraud/config.py	2026-11-27 14:53:11
+@@ -11,7 +11,7 @@
+ PROC = DATA / "processed"
+ RESULTS = Path(os.environ.get("QRF_RESULTS", ROOT / "results"))
+ 
+-IMG_SIZE = 224
++IMG_SIZE = int(os.environ.get("QRF_IMG_SIZE", 224))  # [FuseX-v2 extension] default 224 unchanged; FuseX uses 138 (2 px per QR module)
+ BANGLA_URLS = {
+     "README.txt": "d7bf76d5-5e42-48ad-99d2-9b116e6b2d74",
+     "metadata.csv": "618de5cc-e12e-4d33-a479-9d133c874dd6",

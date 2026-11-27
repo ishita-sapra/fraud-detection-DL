@@ -1,0 +1,112 @@
+--- data_py_original_f31d538.py	2026-11-27 14:52:39
++++ qrfraud/data.py	2026-11-27 14:59:15
+@@ -142,14 +142,25 @@
+     return m[cols]
+ 
+ 
+-def _phishing_url_pool(n: int, seed: int) -> list[str]:
+-    """Real malicious URLs (short enough for a provider-GUI field) from the Kaggle URL list."""
++def url_host(u: str) -> str:
++    """[FuseX-v2 extension] host part of a URL, used only to keep URL pools of different splits disjoint."""
++    from urllib.parse import urlsplit
++    return (urlsplit(u).hostname or u).lower()
++
++
++def _phishing_url_pool(n: int, seed: int, exclude_hosts: set[str] | None = None) -> list[str]:
++    """Real malicious URLs (short enough for a provider-GUI field) from the Kaggle URL list.
++
++    [FuseX-v2 extension] exclude_hosts (default None = original behaviour) removes URLs whose host
++    was already used for another split, so train/val augmentation never reuses a test URL host."""
+     try:
+         csv = next(download_kaggle(C.KAGGLE_URLS).rglob("*.csv"))
+         u = pd.read_csv(csv)
+         u = u[u.label == "malicious"].url.astype(str)
+         u = u[u.str.len().between(12, 25) & u.str.match(r"^[\x21-\x7e]+$")]
+         u = [x if re.match(r"^https?://", x) else "http://" + x for x in u]
++        if exclude_hosts:
++            u = [x for x in u if url_host(x) not in exclude_hosts]
+         rng = np.random.default_rng(seed)
+         return list(rng.choice(u, size=n, replace=len(u) < n))
+     except Exception as e:  # offline fallback: varied, non-placeholder domains
+@@ -161,7 +172,8 @@
+                 f"{rng.choice(tlds)}" for _ in range(n)]
+ 
+ 
+-def build_banglaqr_neutral(seed: int = 0) -> pd.DataFrame:
++def build_banglaqr_neutral(seed: int = 0, split: str = "test", attack_types: set[str] | None = None,
++                           exclude_hosts: set[str] | None = None, name: str | None = None) -> pd.DataFrame:
+     """Rewrite generator artifacts in the BanglaQR *test* malicious payloads.
+ 
+     provider_gui_url_injection: '26.00' placeholder URL -> real phishing URL.
+@@ -170,16 +182,24 @@
+     Benign twins are kept unchanged. CRC is recomputed; images are re-rendered with the
+     dataset's exact settings (v11, ECC M, box 10, border 4), which we verified reproduce the
+     originals pixel-for-pixel.
++
++    [FuseX-v2 extension] The defaults reproduce the original behaviour exactly (test split, both
++    attack types, unrestricted URL pool, output 'banglaqr_neutral'). FuseX v2 additionally calls the
++    SAME procedure on the train split (URL-injection rows only, for augmentation) and on the val split
++    (both attack types, for model/threshold selection), with URL hosts disjoint from the test split.
+     """
+     man = pd.read_parquet(C.PROC / "banglaqr" / "manifest.parquet")
+     imgs = np.load(C.PROC / "banglaqr" / "images.npy", mmap_mode="r")
+     rng = np.random.default_rng(seed)
+-    test = man[man.split == "test"]
++    test = man[man.split == split]
+     benign_by_group = test[test.label == 0].set_index("group").payload
+     donors = {p: g.payload.tolist() for p, g in
+               man[(man.split == "train") & (man.label == 0)].groupby("provider")}
++    real_payloads = set(man.payload)
+     mal = test[test.label == 1]
+-    urls = iter(_phishing_url_pool(len(mal), seed))
++    if attack_types is not None:
++        mal = mal[mal.attack_type.isin(attack_types)]
++    urls = iter(_phishing_url_pool(len(mal), seed, exclude_hosts))
+ 
+     rows, new_imgs, skipped = [], [], 0
+     for r in tqdm(mal.itertuples(), total=len(mal), desc="neutralise"):
+@@ -190,15 +210,23 @@
+         if r.attack_type == "provider_gui_url_injection":
+             cur["26"]["00"] = next(urls)
+         else:
+-            donor = flatten_tlv(parse_tlv(donors[r.provider][rng.integers(len(donors[r.provider]))]))
+-            for k in changed:
+-                if k not in donor:
+-                    continue
+-                if "." in k:
+-                    a, b = k.split(".")
+-                    cur[a][b] = donor[k]
+-                else:
+-                    cur[k] = donor[k]
++            # [FuseX-v2 fix] if copying the changed fields makes the code byte-identical to a real
++            # (benign) BanglaQR payload, redraw the donor. Without this, 1 of 3,750 val rows became an
++            # exact copy of a train benign code labelled malicious. No collision -> same rng draws as
++            # the original code, so collision-free outputs (e.g. the test split) are unchanged.
++            for _try in range(50):
++                cur = parse_tlv(r.payload)
++                donor = flatten_tlv(parse_tlv(donors[r.provider][rng.integers(len(donors[r.provider]))]))
++                for k in changed:
++                    if k not in donor:
++                        continue
++                    if "." in k:
++                        a, b = k.split(".")
++                        cur[a][b] = donor[k]
++                    else:
++                        cur[k] = donor[k]
++                if build_tlv(cur) not in real_payloads:
++                    break
+         new = build_tlv(cur)
+         try:
+             img, _ = render_qr(new, version=11, ecc="M", box=10, border=4)
+@@ -218,8 +246,9 @@
+     ben = test[(test.label == 0) & test.group.isin(keep_groups)]
+     ben_imgs = imgs[ben.index.to_numpy()]
+     df = pd.concat([ben, neutral_mal], ignore_index=True)
+-    df["dataset"] = "banglaqr_neutral"
+-    _write("banglaqr_neutral", df, np.concatenate([ben_imgs, np.stack(new_imgs)]))
++    name = name or ("banglaqr_neutral" if split == "test" else f"banglaqr_neutral_{split}")
++    df["dataset"] = name
++    _write(name, df, np.concatenate([ben_imgs, np.stack(new_imgs)]))
+     return df
+ 
+ 
