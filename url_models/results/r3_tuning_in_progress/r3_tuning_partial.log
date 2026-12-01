@@ -1,0 +1,4 @@
+==> [ablate] B0_R3: unseen-host val AUC 0.9633 | val AUC 0.9832 | val F1 0.9355 | seen-unseen gap 0.0316 | best epoch [3, 4] | 10.0s/ep
+==> [ablate] B_word_dropout: unseen-host val AUC 0.9629 | val AUC 0.9845 | val F1 0.9383 | seen-unseen gap 0.0336 | best epoch [7, 7] | 9.8s/ep
+==> [ablate] B_highway: unseen-host val AUC 0.9628 | val AUC 0.9842 | val F1 0.9386 | seen-unseen gap 0.0333 | best epoch [7, 4] | 10.5s/ep
+==> [ablate] B_locked_dropout: unseen-host val AUC 0.9660 | val AUC 0.9856 | val F1 0.9413 | seen-unseen gap 0.0303 | best epoch [11, 10] | 9.8s/ep
