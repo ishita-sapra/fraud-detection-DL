@@ -1,0 +1,157 @@
+==> [ablate] B0_R3: unseen-host val AUC 0.9633 | val AUC 0.9832 | val F1 0.9355 | seen-unseen gap 0.0316 | best epoch [3, 4] | 10.0s/ep
+==> [ablate] B_word_dropout: unseen-host val AUC 0.9629 | val AUC 0.9845 | val F1 0.9383 | seen-unseen gap 0.0336 | best epoch [7, 7] | 9.8s/ep
+==> [ablate] B_highway: unseen-host val AUC 0.9628 | val AUC 0.9842 | val F1 0.9386 | seen-unseen gap 0.0333 | best epoch [7, 4] | 10.5s/ep
+==> [ablate] B_locked_dropout: unseen-host val AUC 0.9660 | val AUC 0.9856 | val F1 0.9413 | seen-unseen gap 0.0303 | best epoch [11, 10] | 9.8s/ep
+==> [ablate] B_weight_drop: unseen-host val AUC 0.9631 | val AUC 0.9828 | val F1 0.9344 | seen-unseen gap 0.0316 | best epoch [4, 6] | 9.9s/ep
+==> [ablate] B_residual_2layer_ln: unseen-host val AUC 0.9654 | val AUC 0.9846 | val F1 0.9371 | seen-unseen gap 0.0303 | best epoch [7, 6] | 15.3s/ep
+==> [ablate] B_label_smoothing: unseen-host val AUC 0.9631 | val AUC 0.9826 | val F1 0.9361 | seen-unseen gap 0.0315 | best epoch [5, 4] | 9.9s/ep
+==> [ablate] B_cosine_30ep: unseen-host val AUC 0.9632 | val AUC 0.9840 | val F1 0.9379 | seen-unseen gap 0.0327 | best epoch [7, 5] | 9.9s/ep
+==> [ablate] B_component_tags: unseen-host val AUC 0.9629 | val AUC 0.9832 | val F1 0.9357 | seen-unseen gap 0.0323 | best epoch [3, 6] | 10.0s/ep
+==> [ablate] B_digit_norm: unseen-host val AUC 0.9630 | val AUC 0.9835 | val F1 0.9358 | seen-unseen gap 0.0325 | best epoch [3, 7] | 9.9s/ep
+                    val_unseen_auc  ...  memorisation_gap_val
+R3                          0.9633  ...                0.0316
+word_dropout                0.9629  ...                0.0336
+highway                     0.9628  ...                0.0333
+locked_dropout              0.9660  ...                0.0303
+weight_drop                 0.9631  ...                0.0316
+residual_2layer_ln          0.9654  ...                0.0303
+label_smoothing             0.9631  ...                0.0315
+cosine_30ep                 0.9632  ...                0.0327
+component_tags              0.9629  ...                0.0323
+digit_norm                  0.9630  ...                0.0325
+
+[10 rows x 4 columns]
+==> [combine] C_locked_dropout: unseen-host val AUC 0.9658 | val AUC 0.9855 | val F1 0.9418 | seen-unseen gap 0.0306 | best epoch [11, 10] | 9.9s/ep
+==> [combine] C_locked_dropout+residual_2layer_ln: unseen-host val AUC 0.9671 | val AUC 0.9860 | val F1 0.9415 | seen-unseen gap 0.0293 | best epoch [10, 10] | 15.4s/ep
+combined techniques: ['locked_dropout', 'residual_2layer_ln'] -> unseen-host val AUC 0.9671
+==> random trial 0: unseen-host val AUC 0.9662 (273s)
+==> random trial 1: unseen-host val AUC 0.9687 (221s)
+==> random trial 2: unseen-host val AUC 0.8827 (129s)
+==> random trial 3: unseen-host val AUC 0.9684 (351s)
+==> random trial 4: unseen-host val AUC 0.9664 (273s)
+==> random trial 5: unseen-host val AUC 0.8531 (119s)
+==> random trial 6: unseen-host val AUC 0.9095 (117s)
+==> random trial 7: unseen-host val AUC 0.9696 (460s)
+==> random trial 8: unseen-host val AUC 0.9043 (172s)
+==> random trial 9: unseen-host val AUC 0.8720 (194s)
+==> [confirm] best_random: unseen-host val AUC 0.9676 | val AUC 0.9855 | val F1 0.9402 | seen-unseen gap 0.0282 | best epoch [8, 6] | 30.2s/ep
+[random] best 0.9696 | top-3 mean 0.9689 | confirmed (seeds 1,2) 0.9676 | 10 full / 0 pruned | 50.6 min
+==> optuna trial 0: unseen-host val AUC 0.8903 (133s)
+==> optuna trial 1: unseen-host val AUC 0.8865 (178s)
+==> optuna trial 2: unseen-host val AUC 0.9711 (321s)
+==> optuna trial 3: unseen-host val AUC 0.9677 (336s)
+==> optuna trial 4: unseen-host val AUC 0.9721 (298s)
+==> optuna trial 5: pruned (78s)
+==> optuna trial 6: pruned (56s)
+==> optuna trial 7: pruned (55s)
+==> optuna trial 8: pruned (138s)
+==> optuna trial 9: pruned (72s)
+==> [confirm] best_optuna: unseen-host val AUC 0.9692 | val AUC 0.9867 | val F1 0.9440 | seen-unseen gap 0.0273 | best epoch [10, 11] | 18.6s/ep
+[optuna] best 0.9721 | top-3 mean 0.9703 | confirmed (seeds 1,2) 0.9692 | 5 full / 5 pruned | 37.4 min
+[R3_char_CNN_reference s0] epoch 01 | train loss 0.3529 | val loss 0.2685 | val AUC 0.9680 | unseen-host val AUC 0.9458 | 10.1s *
+[R3_char_CNN_reference s0] epoch 02 | train loss 0.2033 | val loss 0.1869 | val AUC 0.9786 | unseen-host val AUC 0.9604 | 10.0s *
+[R3_char_CNN_reference s0] epoch 03 | train loss 0.1506 | val loss 0.1784 | val AUC 0.9819 | unseen-host val AUC 0.9608 | 10.0s *
+[R3_char_CNN_reference s0] epoch 04 | train loss 0.1165 | val loss 0.1740 | val AUC 0.9825 | unseen-host val AUC 0.9599 | 10.0s *
+[R3_char_CNN_reference s0] epoch 05 | train loss 0.0903 | val loss 0.1729 | val AUC 0.9830 | unseen-host val AUC 0.9603 | 10.1s *
+[R3_char_CNN_reference s0] epoch 06 | train loss 0.0753 | val loss 0.1770 | val AUC 0.9833 | unseen-host val AUC 0.9596 | 10.0s *
+[R3_char_CNN_reference s0] epoch 07 | train loss 0.0594 | val loss 0.1808 | val AUC 0.9837 | unseen-host val AUC 0.9623 | 10.0s *
+[R3_char_CNN_reference s0] epoch 08 | train loss 0.0485 | val loss 0.1940 | val AUC 0.9831 | unseen-host val AUC 0.9595 | 10.0s
+[R3_char_CNN_reference s0] epoch 09 | train loss 0.0391 | val loss 0.2313 | val AUC 0.9829 | unseen-host val AUC 0.9573 | 10.0s
+[R3_char_CNN_reference s0] epoch 10 | train loss 0.0356 | val loss 0.2048 | val AUC 0.9838 | unseen-host val AUC 0.9613 | 10.0s
+[R3_char_CNN_reference s1] epoch 01 | train loss 0.3517 | val loss 0.2284 | val AUC 0.9700 | unseen-host val AUC 0.9512 | 9.9s *
+[R3_char_CNN_reference s1] epoch 02 | train loss 0.2001 | val loss 0.1888 | val AUC 0.9789 | unseen-host val AUC 0.9598 | 9.9s *
+[R3_char_CNN_reference s1] epoch 03 | train loss 0.1500 | val loss 0.1851 | val AUC 0.9828 | unseen-host val AUC 0.9632 | 10.0s *
+[R3_char_CNN_reference s1] epoch 04 | train loss 0.1190 | val loss 0.1832 | val AUC 0.9840 | unseen-host val AUC 0.9639 | 10.0s *
+[R3_char_CNN_reference s1] epoch 05 | train loss 0.0968 | val loss 0.1769 | val AUC 0.9839 | unseen-host val AUC 0.9631 | 10.0s
+[R3_char_CNN_reference s1] epoch 06 | train loss 0.0771 | val loss 0.1744 | val AUC 0.9840 | unseen-host val AUC 0.9642 | 10.1s
+[R3_char_CNN_reference s1] epoch 07 | train loss 0.0639 | val loss 0.1726 | val AUC 0.9842 | unseen-host val AUC 0.9641 | 9.9s *
+[R3_char_CNN_reference s1] epoch 08 | train loss 0.0511 | val loss 0.1824 | val AUC 0.9838 | unseen-host val AUC 0.9632 | 10.0s
+[R3_char_CNN_reference s1] epoch 09 | train loss 0.0423 | val loss 0.2079 | val AUC 0.9827 | unseen-host val AUC 0.9603 | 10.0s
+[R3_char_CNN_reference s1] epoch 10 | train loss 0.0361 | val loss 0.2048 | val AUC 0.9827 | unseen-host val AUC 0.9599 | 9.9s
+[R3_char_CNN_reference s2] epoch 01 | train loss 0.3476 | val loss 0.2305 | val AUC 0.9704 | unseen-host val AUC 0.9496 | 10.0s *
+[R3_char_CNN_reference s2] epoch 02 | train loss 0.2005 | val loss 0.1863 | val AUC 0.9788 | unseen-host val AUC 0.9585 | 10.1s *
+[R3_char_CNN_reference s2] epoch 03 | train loss 0.1536 | val loss 0.1809 | val AUC 0.9803 | unseen-host val AUC 0.9601 | 10.1s *
+[R3_char_CNN_reference s2] epoch 04 | train loss 0.1238 | val loss 0.1979 | val AUC 0.9818 | unseen-host val AUC 0.9595 | 10.0s *
+[R3_char_CNN_reference s2] epoch 05 | train loss 0.0994 | val loss 0.1815 | val AUC 0.9829 | unseen-host val AUC 0.9607 | 10.0s *
+[R3_char_CNN_reference s2] epoch 06 | train loss 0.0798 | val loss 0.1714 | val AUC 0.9842 | unseen-host val AUC 0.9619 | 10.0s *
+[R3_char_CNN_reference s2] epoch 07 | train loss 0.0636 | val loss 0.1848 | val AUC 0.9837 | unseen-host val AUC 0.9604 | 10.1s
+[R3_char_CNN_reference s2] epoch 08 | train loss 0.0525 | val loss 0.2148 | val AUC 0.9833 | unseen-host val AUC 0.9580 | 10.0s
+[R3_char_CNN_reference s2] epoch 09 | train loss 0.0464 | val loss 0.2050 | val AUC 0.9828 | unseen-host val AUC 0.9567 | 10.0s
+[R3_improved s0] epoch 01 | train loss 0.5217 | val loss 0.3085 | val AUC 0.9405 | unseen-host val AUC 0.9300 | 18.6s *
+[R3_improved s0] epoch 02 | train loss 0.3208 | val loss 0.2429 | val AUC 0.9670 | unseen-host val AUC 0.9509 | 18.4s *
+[R3_improved s0] epoch 03 | train loss 0.2556 | val loss 0.2013 | val AUC 0.9768 | unseen-host val AUC 0.9603 | 18.6s *
+[R3_improved s0] epoch 04 | train loss 0.2170 | val loss 0.1759 | val AUC 0.9808 | unseen-host val AUC 0.9617 | 18.6s *
+[R3_improved s0] epoch 05 | train loss 0.1866 | val loss 0.1650 | val AUC 0.9834 | unseen-host val AUC 0.9659 | 18.7s *
+[R3_improved s0] epoch 06 | train loss 0.1648 | val loss 0.1642 | val AUC 0.9842 | unseen-host val AUC 0.9672 | 18.5s *
+[R3_improved s0] epoch 07 | train loss 0.1501 | val loss 0.1600 | val AUC 0.9850 | unseen-host val AUC 0.9684 | 18.7s *
+[R3_improved s0] epoch 08 | train loss 0.1376 | val loss 0.1621 | val AUC 0.9856 | unseen-host val AUC 0.9684 | 18.7s
+[R3_improved s0] epoch 09 | train loss 0.1257 | val loss 0.1761 | val AUC 0.9858 | unseen-host val AUC 0.9686 | 18.6s *
+[R3_improved s0] epoch 10 | train loss 0.1154 | val loss 0.1579 | val AUC 0.9866 | unseen-host val AUC 0.9683 | 18.6s
+[R3_improved s0] epoch 11 | train loss 0.1052 | val loss 0.1713 | val AUC 0.9870 | unseen-host val AUC 0.9706 | 18.6s *
+[R3_improved s0] epoch 12 | train loss 0.0965 | val loss 0.1568 | val AUC 0.9873 | unseen-host val AUC 0.9703 | 18.5s
+[R3_improved s0] epoch 13 | train loss 0.0927 | val loss 0.1643 | val AUC 0.9874 | unseen-host val AUC 0.9694 | 18.7s
+[R3_improved s0] epoch 14 | train loss 0.0880 | val loss 0.1674 | val AUC 0.9877 | unseen-host val AUC 0.9694 | 18.5s
+[R3_improved s0] epoch 15 | train loss 0.0798 | val loss 0.1760 | val AUC 0.9873 | unseen-host val AUC 0.9701 | 18.5s
+[R3_improved s0] epoch 16 | train loss 0.0795 | val loss 0.1784 | val AUC 0.9867 | unseen-host val AUC 0.9682 | 18.6s
+[R3_improved s1] epoch 01 | train loss 0.5319 | val loss 0.3067 | val AUC 0.9417 | unseen-host val AUC 0.9242 | 18.6s *
+[R3_improved s1] epoch 02 | train loss 0.3268 | val loss 0.2458 | val AUC 0.9638 | unseen-host val AUC 0.9471 | 18.5s *
+[R3_improved s1] epoch 03 | train loss 0.2660 | val loss 0.2113 | val AUC 0.9732 | unseen-host val AUC 0.9526 | 18.6s *
+[R3_improved s1] epoch 04 | train loss 0.2256 | val loss 0.1975 | val AUC 0.9800 | unseen-host val AUC 0.9622 | 18.6s *
+[R3_improved s1] epoch 05 | train loss 0.2000 | val loss 0.2214 | val AUC 0.9819 | unseen-host val AUC 0.9636 | 18.5s *
+[R3_improved s1] epoch 06 | train loss 0.1742 | val loss 0.1685 | val AUC 0.9839 | unseen-host val AUC 0.9660 | 18.7s *
+[R3_improved s1] epoch 07 | train loss 0.1558 | val loss 0.1844 | val AUC 0.9847 | unseen-host val AUC 0.9664 | 18.3s *
+[R3_improved s1] epoch 08 | train loss 0.1436 | val loss 0.1560 | val AUC 0.9859 | unseen-host val AUC 0.9676 | 18.6s *
+[R3_improved s1] epoch 09 | train loss 0.1305 | val loss 0.1640 | val AUC 0.9851 | unseen-host val AUC 0.9669 | 18.6s
+[R3_improved s1] epoch 10 | train loss 0.1197 | val loss 0.1607 | val AUC 0.9861 | unseen-host val AUC 0.9684 | 18.5s *
+[R3_improved s1] epoch 11 | train loss 0.1124 | val loss 0.1639 | val AUC 0.9862 | unseen-host val AUC 0.9670 | 18.5s
+[R3_improved s1] epoch 12 | train loss 0.1030 | val loss 0.1686 | val AUC 0.9866 | unseen-host val AUC 0.9692 | 18.6s *
+[R3_improved s1] epoch 13 | train loss 0.0930 | val loss 0.1871 | val AUC 0.9858 | unseen-host val AUC 0.9667 | 18.5s
+[R3_improved s1] epoch 14 | train loss 0.0898 | val loss 0.1983 | val AUC 0.9855 | unseen-host val AUC 0.9661 | 18.6s
+[R3_improved s1] epoch 15 | train loss 0.0838 | val loss 0.1687 | val AUC 0.9870 | unseen-host val AUC 0.9697 | 18.4s *
+[R3_improved s1] epoch 16 | train loss 0.0795 | val loss 0.1833 | val AUC 0.9861 | unseen-host val AUC 0.9692 | 18.6s
+[R3_improved s1] epoch 17 | train loss 0.0752 | val loss 0.1852 | val AUC 0.9859 | unseen-host val AUC 0.9670 | 18.7s
+[R3_improved s1] epoch 18 | train loss 0.0678 | val loss 0.1971 | val AUC 0.9864 | unseen-host val AUC 0.9682 | 18.6s
+[R3_improved s1] epoch 19 | train loss 0.0632 | val loss 0.2290 | val AUC 0.9851 | unseen-host val AUC 0.9659 | 18.6s
+[R3_improved s1] epoch 20 | train loss 0.0641 | val loss 0.1980 | val AUC 0.9860 | unseen-host val AUC 0.9671 | 18.5s
+[R3_improved s2] epoch 01 | train loss 0.5312 | val loss 0.3079 | val AUC 0.9410 | unseen-host val AUC 0.9264 | 18.4s *
+[R3_improved s2] epoch 02 | train loss 0.3143 | val loss 0.2436 | val AUC 0.9650 | unseen-host val AUC 0.9478 | 18.7s *
+[R3_improved s2] epoch 03 | train loss 0.2586 | val loss 0.2101 | val AUC 0.9733 | unseen-host val AUC 0.9566 | 18.7s *
+[R3_improved s2] epoch 04 | train loss 0.2212 | val loss 0.1876 | val AUC 0.9790 | unseen-host val AUC 0.9600 | 18.6s *
+[R3_improved s2] epoch 05 | train loss 0.1901 | val loss 0.1884 | val AUC 0.9815 | unseen-host val AUC 0.9649 | 18.6s *
+[R3_improved s2] epoch 06 | train loss 0.1688 | val loss 0.1731 | val AUC 0.9835 | unseen-host val AUC 0.9664 | 18.5s *
+[R3_improved s2] epoch 07 | train loss 0.1537 | val loss 0.1639 | val AUC 0.9848 | unseen-host val AUC 0.9671 | 18.5s *
+[R3_improved s2] epoch 08 | train loss 0.1336 | val loss 0.1733 | val AUC 0.9851 | unseen-host val AUC 0.9671 | 18.6s
+[R3_improved s2] epoch 09 | train loss 0.1290 | val loss 0.1624 | val AUC 0.9861 | unseen-host val AUC 0.9684 | 18.6s *
+[R3_improved s2] epoch 10 | train loss 0.1134 | val loss 0.1627 | val AUC 0.9862 | unseen-host val AUC 0.9681 | 18.6s
+[R3_improved s2] epoch 11 | train loss 0.1091 | val loss 0.1691 | val AUC 0.9862 | unseen-host val AUC 0.9675 | 18.6s
+[R3_improved s2] epoch 12 | train loss 0.0982 | val loss 0.1645 | val AUC 0.9868 | unseen-host val AUC 0.9685 | 18.6s *
+[R3_improved s2] epoch 13 | train loss 0.0961 | val loss 0.1836 | val AUC 0.9865 | unseen-host val AUC 0.9689 | 18.6s *
+[R3_improved s2] epoch 14 | train loss 0.0870 | val loss 0.1726 | val AUC 0.9869 | unseen-host val AUC 0.9687 | 18.5s
+[R3_improved s2] epoch 15 | train loss 0.0812 | val loss 0.1897 | val AUC 0.9863 | unseen-host val AUC 0.9681 | 18.6s
+[R3_improved s2] epoch 16 | train loss 0.0774 | val loss 0.1754 | val AUC 0.9865 | unseen-host val AUC 0.9674 | 18.5s
+[R3_improved s2] epoch 17 | train loss 0.0723 | val loss 0.1822 | val AUC 0.9871 | unseen-host val AUC 0.9691 | 18.7s *
+[R3_improved s2] epoch 18 | train loss 0.0678 | val loss 0.1890 | val AUC 0.9867 | unseen-host val AUC 0.9680 | 18.7s
+[R3_improved s2] epoch 19 | train loss 0.0656 | val loss 0.1934 | val AUC 0.9860 | unseen-host val AUC 0.9668 | 18.7s
+[R3_improved s2] epoch 20 | train loss 0.0608 | val loss 0.1951 | val AUC 0.9865 | unseen-host val AUC 0.9668 | 18.6s
+[R3_improved s2] epoch 21 | train loss 0.0582 | val loss 0.2032 | val AUC 0.9868 | unseen-host val AUC 0.9673 | 18.6s
+[R3_improved s2] epoch 22 | train loss 0.0538 | val loss 0.2125 | val AUC 0.9862 | unseen-host val AUC 0.9656 | 18.6s
+model                 R3_char_CNN_reference  R3_improved
+accuracy        mean                 0.9349       0.9418
+                std                  0.0029       0.0026
+precision       mean                 0.9354       0.9402
+                std                  0.0066       0.0050
+recall          mean                 0.9343       0.9436
+                std                  0.0043       0.0022
+f1              mean                 0.9349       0.9419
+                std                  0.0028       0.0024
+roc_auc         mean                 0.9819       0.9854
+                std                  0.0014       0.0009
+pr_auc          mean                 0.9822       0.9857
+                std                  0.0017       0.0006
+test_unseen_auc mean                 0.9577       0.9650
+                std                  0.0021       0.0018
+test_unseen_f1  mean                 0.9083       0.9178
+                std                  0.0035       0.0021
+test_seen_auc   mean                 0.9959       0.9968
+                std                  0.0007       0.0003
+total 153 min

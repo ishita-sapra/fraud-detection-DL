@@ -1,0 +1,42 @@
+{
+ "techniques": [
+  "locked_dropout",
+  "residual_2layer_ln"
+ ],
+ "search_winner": "optuna",
+ "config": {
+  "name": "R3_improved",
+  "tokeniser": "fine",
+  "encoder": "lstm",
+  "bidirectional": true,
+  "layers": 2,
+  "emb": 64,
+  "hidden": 192,
+  "pooling": "meanmax",
+  "char_cnn": true,
+  "char_emb": 32,
+  "char_filters": 128,
+  "dropout": 0.0,
+  "emb_dropout": 0.2,
+  "lr": 0.002,
+  "weight_decay": 0.001,
+  "epochs": 30,
+  "patience": 5,
+  "batch": 256,
+  "max_tokens": 96,
+  "max_chars": 20,
+  "min_freq": 2,
+  "segments": false,
+  "seg_emb": 16,
+  "digit_norm": false,
+  "schedule": "none",
+  "select_on": "unseen_auc",
+  "word_dropout": 0.0,
+  "highway": 0,
+  "locked_dropout": 0.3,
+  "weight_drop": 0.0,
+  "residual_ln": true,
+  "label_smoothing": 0.0,
+  "note": "R3 + ['locked_dropout', 'residual_2layer_ln'] + optuna search; selected on unseen-host val AUC"
+ }
+}

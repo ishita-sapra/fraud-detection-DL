@@ -1,0 +1,24 @@
+{
+ "chosen": [
+  "locked_dropout",
+  "residual_2layer_ln"
+ ],
+ "kw": {
+  "locked_dropout": 0.3,
+  "residual_ln": true,
+  "layers": 2
+ },
+ "val_unseen_auc": 0.9670916082528411,
+ "steps": [
+  {
+   "added": "locked_dropout",
+   "val_unseen_auc": 0.9658042247452943,
+   "kept": true
+  },
+  {
+   "added": "residual_2layer_ln",
+   "val_unseen_auc": 0.9670916082528411,
+   "kept": true
+  }
+ ]
+}

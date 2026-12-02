@@ -1,0 +1,63 @@
+{
+ "random": {
+  "kw": {
+   "emb": 128,
+   "hidden": 256,
+   "char_filters": 96,
+   "char_emb": 48,
+   "dropout": 0.0,
+   "emb_dropout": 0.2,
+   "lr": 0.001,
+   "weight_decay": 0.001,
+   "batch": 64,
+   "min_freq": 3
+  },
+  "best_seed0_unseen_auc": 0.9695738606398973,
+  "top3_mean_unseen_auc": 0.9688902058443024,
+  "confirm_seeds12_unseen_auc": 0.9675633434697186,
+  "confirm_seeds12_val_auc": 0.9854791111111112,
+  "full_trainings": 10,
+  "pruned": 0,
+  "minutes": 50.59561086893082,
+  "best_so_far": [
+   0.9661530540553586,
+   0.9687296087927332,
+   0.9687296087927332,
+   0.9687296087927332,
+   0.9687296087927332,
+   0.9687296087927332,
+   0.9687296087927332,
+   0.9695738606398973,
+   0.9695738606398973,
+   0.9695738606398973
+  ]
+ },
+ "optuna": {
+  "kw": {
+   "emb": 64,
+   "hidden": 192,
+   "char_filters": 128,
+   "char_emb": 32,
+   "dropout": 0.0,
+   "emb_dropout": 0.2,
+   "lr": 0.002,
+   "weight_decay": 0.001,
+   "batch": 256,
+   "min_freq": 2
+  },
+  "best_seed0_unseen_auc": 0.9720543253046727,
+  "top3_mean_unseen_auc": 0.9702871618299841,
+  "confirm_seeds12_unseen_auc": 0.9691857014396527,
+  "confirm_seeds12_val_auc": 0.986701,
+  "full_trainings": 5,
+  "pruned": 5,
+  "minutes": 37.40161873499552,
+  "best_so_far": [
+   0.8902678186749046,
+   0.8902678186749046,
+   0.9711063855652153,
+   0.9711063855652153,
+   0.9720543253046727
+  ]
+ }
+}
