@@ -35,6 +35,8 @@ FIELD_NAMES = {"00": "Format version", "01": "Initiation method", "26.00": "Prov
                "62.01": "Bill number", "62.03": "Store label", "62.07": "Terminal", "62.08": "Purpose", "63": "CRC"}
 CURRENCY = {"050": "BDT (Bangladeshi taka)", "356": "INR", "840": "USD"}
 _URLISH = re.compile(r"^(?:[a-z][\w+.-]*://|www\.)|^[\w-]+(\.[\w-]+)+(/|$)", re.I)
+# Genuine provider IDs are reverse-domain names (com.dutchbanglabank.nexuspay), which _URLISH alone also matches
+_REVERSE_DNS = re.compile(r"^(?:com|org|net|gov|edu|bd|co|io)\.[a-z]", re.I)
 
 
 def crc16(data: str) -> str:
@@ -51,7 +53,7 @@ def payment_details(s: str):
     fields = J.parse_tlv(s) or []
     rows, injected = [], None
     for tag, val in fields:
-        if tag == "26.00" and _URLISH.search(val):
+        if tag == "26.00" and _URLISH.search(val) and not _REVERSE_DNS.match(val):
             injected = val
         if tag in FIELD_NAMES and tag not in ("00", "01", "63"):     # 63 (CRC) is shown as the checksum check instead
             shown = CURRENCY.get(val, val) if tag == "53" else val
