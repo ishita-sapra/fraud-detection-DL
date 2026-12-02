@@ -1,0 +1,167 @@
+{
+ "model": "R5_improved",
+ "config": {
+  "name": "P1_R5_worddrop0.1",
+  "tokeniser": "fmt",
+  "encoder": "lstm",
+  "bidirectional": true,
+  "layers": 1,
+  "emb": 128,
+  "hidden": 128,
+  "pooling": "meanmax",
+  "char_cnn": true,
+  "char_emb": 32,
+  "char_filters": 64,
+  "dropout": 0.0,
+  "emb_dropout": 0.0,
+  "lr": 0.001,
+  "weight_decay": 0.0,
+  "epochs": 15,
+  "patience": 3,
+  "batch": 128,
+  "max_tokens": 122,
+  "max_chars": 20,
+  "min_freq": 2,
+  "segments": false,
+  "seg_emb": 16,
+  "digit_norm": false,
+  "schedule": "none",
+  "select_on": "auc",
+  "word_dropout": 0.1,
+  "highway": 0,
+  "locked_dropout": 0.0,
+  "weight_drop": 0.0,
+  "residual_ln": false,
+  "label_smoothing": 0.0,
+  "note": "R3 + format-aware tokens (EMVCo fields / URL delimiters)"
+ },
+ "former_name": "P1_R5_worddrop0.1",
+ "description": "R5 architecture (format-aware tokens -> word embedding 128 + char-CNN per token (kernels 2/3/4 x 64) -> 1-layer BiLSTM 2x128 -> mean||max -> linear -> sigmoid) trained with word dropout 0.1 (each word id replaced by <unk> with p=0.1 during training, characters kept) and a 30-epoch cosine budget, patience 5",
+ "why_this_model": "Highest mean validation selection score S over seeds 42/1/2 (0.9327) among R0-R6, the Optuna-tuned PayURL_BiLSTM_Wide (0.9244), R5 (0.9278) and R5 with the 30-epoch budget alone (0.9278); chosen on validation only.",
+ "seeds": {
+  "1": {
+   "val_S": 0.9312117428701244,
+   "thresholds": {
+    "kaggle": 0.5417971144616607,
+    "banglaqr": 0.8733566999435425
+   },
+   "best_epoch": 5,
+   "epochs_run": 10
+  },
+  "2": {
+   "val_S": 0.9355559405339333,
+   "thresholds": {
+    "kaggle": 0.2894082625806332,
+    "banglaqr": 0.20920995391161362
+   },
+   "best_epoch": 6,
+   "epochs_run": 11
+  },
+  "42": {
+   "val_S": 0.9314748513316674,
+   "thresholds": {
+    "kaggle": 0.7208261360824108,
+    "banglaqr": 0.9847835302352905
+   },
+   "best_epoch": 10,
+   "epochs_run": 15
+  }
+ },
+ "best_seed_by_validation_S": 2,
+ "test_metrics_mean_std_over_seeds": {
+  "BanglaQR neutralised test": {
+   "accuracy": {
+    "mean": 0.7464444444444446,
+    "std": 0.0003849001794597722
+   },
+   "precision": {
+    "mean": 0.9989229940764673,
+    "std": 0.0018654289796110784
+   },
+   "recall_fraud": {
+    "mean": 0.4934222222222222,
+    "std": 0.00015396007178388325
+   },
+   "specificity": {
+    "mean": 0.9994666666666667,
+    "std": 0.0009237604307034277
+   },
+   "f1": {
+    "mean": 0.66055823078295,
+    "std": 0.00027029506984531506
+   },
+   "roc_auc": {
+    "mean": 0.761273588148148,
+    "std": 0.006796618052511908
+   },
+   "average_precision": {
+    "mean": 0.8259898516469663,
+    "std": 0.004190103616928292
+   },
+   "recall_provider_gui_url_injection": {
+    "mean": 1.0,
+    "std": 0.0
+   },
+   "recall_payment_redirection": {
+    "mean": 0.00017543859649122806,
+    "std": 0.000303868562731382
+   }
+  },
+  "Kaggle-clean test": {
+   "accuracy": {
+    "mean": 0.9281666666666667,
+    "std": 0.0036855573979159904
+   },
+   "precision": {
+    "mean": 0.9244674553345725,
+    "std": 0.006204528370746135
+   },
+   "recall_fraud": {
+    "mean": 0.9325555555555556,
+    "std": 0.002219442706159831
+   },
+   "specificity": {
+    "mean": 0.9237777777777777,
+    "std": 0.006768664182452453
+   },
+   "f1": {
+    "mean": 0.9284867430516895,
+    "std": 0.0034681299547662187
+   },
+   "roc_auc": {
+    "mean": 0.9788341481481483,
+    "std": 0.0011086408670154216
+   },
+   "average_precision": {
+    "mean": 0.9790367221887714,
+    "std": 0.0014401296435370581
+   },
+   "unseen_host_auc": {
+    "mean": 0.9497439741667629,
+    "std": 0.004248890539691652
+   },
+   "unseen_host_f1": {
+    "mean": 0.8983182458534142,
+    "std": 0.007398659237110222
+   }
+  }
+ },
+ "files": {
+  "seed1.pt": {
+   "bytes": 28735869,
+   "sha256": "d4102ae1f7c1562e2ff4f611ec40b80d9c2e484649b48acb0951cbe5e85e2478"
+  },
+  "seed2.pt": {
+   "bytes": 28735869,
+   "sha256": "254bee02ada931d25c67bafb9b528af858a429abb19229e620752fd40fd708ab"
+  },
+  "seed42.pt": {
+   "bytes": 28735893,
+   "sha256": "4e349ab08ad43678bf0dde5e605b2437e403d8f7088561ffb0216fa860eeeded"
+  }
+ },
+ "inputs": "a web URL or a decoded EMVCo payment-QR string (format detected automatically)",
+ "thresholds": "per input format: 'kaggle' for URLs, 'banglaqr' for payment strings (chosen on validation only)",
+ "best_file": "seed2.pt (highest validation S)",
+ "reproduce": "python joint_models/code/improve_r5.py (candidate P1: R5 + word dropout 0.1, 30-epoch budget); renamed R5_improved"
+}
