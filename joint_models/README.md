@@ -45,3 +45,6 @@ After the baselines, Optuna (12 trials) tunes whichever of R0–R6 scores best o
 3. Train and evaluate, in order: `python joint_models/code/run_joint.py baselines`, then `optuna`, `final`, `transformers`.
 
 Outputs, including weights per model and seed, go to `QR_Fraud_Project/outputs/joint/`.
+
+## Final model: R5_improved (weights in `weights/R5_improved/`)
+R5 trained with word dropout 0.1 (and a 30-epoch budget), chosen as the highest mean validation score over seeds 42, 1, 2 (0.9327 vs 0.9278 for R5). Leak-free test results (mean of 3 seeds): Kaggle-clean F1 0.928, ROC-AUC 0.979; neutralised BanglaQR F1 0.661 (the ceiling), ROC-AUC 0.761, PR-AUC 0.826, URL-injection recall 1.000. Reproduce with `python joint_models/code/improve_r5.py`; load with `jointrnn.predict_strings` (see `weights/R5_improved/USAGE.md`).
