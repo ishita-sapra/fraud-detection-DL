@@ -1,0 +1,28 @@
+version,seed,attack,FuseX recall
+v1,42,payment_redirection,0.0
+v1,42,provider_gui_url_injection,0.7389189189189189
+v1,42,benign (FP rate),0.0
+v1,1,payment_redirection,0.0
+v1,1,provider_gui_url_injection,0.432972972972973
+v1,1,benign (FP rate),0.0
+v1,2,payment_redirection,0.0
+v1,2,provider_gui_url_injection,0.9405405405405406
+v1,2,benign (FP rate),0.0
+v2,42,payment_redirection,0.0
+v2,42,provider_gui_url_injection,1.0
+v2,42,benign (FP rate),0.0
+v2,1,payment_redirection,0.0
+v2,1,provider_gui_url_injection,1.0
+v2,1,benign (FP rate),0.0
+v2,2,payment_redirection,0.0
+v2,2,provider_gui_url_injection,1.0
+v2,2,benign (FP rate),0.0
+abl,42,payment_redirection,0.0
+abl,42,provider_gui_url_injection,1.0
+abl,42,benign (FP rate),0.0
+abl,1,payment_redirection,0.002105263157894737
+abl,1,provider_gui_url_injection,1.0
+abl,1,benign (FP rate),0.0034666666666666665
+abl,2,payment_redirection,0.002631578947368421
+abl,2,provider_gui_url_injection,1.0
+abl,2,benign (FP rate),0.0037333333333333333
