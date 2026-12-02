@@ -1,0 +1,166 @@
+{
+ "model": "R5_fmt_tokens",
+ "config": {
+  "name": "R5_fmt_tokens",
+  "tokeniser": "fmt",
+  "encoder": "lstm",
+  "bidirectional": true,
+  "layers": 1,
+  "emb": 128,
+  "hidden": 128,
+  "pooling": "meanmax",
+  "char_cnn": true,
+  "char_emb": 32,
+  "char_filters": 64,
+  "dropout": 0.0,
+  "emb_dropout": 0.0,
+  "lr": 0.001,
+  "weight_decay": 0.0,
+  "epochs": 15,
+  "patience": 3,
+  "batch": 128,
+  "max_tokens": 122,
+  "max_chars": 20,
+  "min_freq": 2,
+  "segments": false,
+  "seg_emb": 16,
+  "digit_norm": false,
+  "schedule": "none",
+  "select_on": "auc",
+  "word_dropout": 0.0,
+  "highway": 0,
+  "locked_dropout": 0.0,
+  "weight_drop": 0.0,
+  "residual_ln": false,
+  "label_smoothing": 0.0,
+  "note": "R3 + format-aware tokens (EMVCo fields / URL delimiters)"
+ },
+ "why_this_model": "Best of R0-R6 and of the Optuna-tuned PayURL_BiLSTM_Wide on mean validation selection score S over seeds 42/1/2 (0.9278); chosen on validation only.",
+ "architecture": "format-aware tokens (EMVCo fields / URL delimiters) -> word embedding 128 + char-CNN per token (kernels 2/3/4 x 64) -> 1-layer BiLSTM 2x128 -> mean||max pooling -> linear -> sigmoid",
+ "training": "joint Kaggle-clean URLs + BanglaQR payment strings (FuseX v2 split, neutralised augmentation p=0.5); AdamW lr 1e-3, weight decay 1e-3, cosine, batch 128, <=20 epochs, patience 5",
+ "seeds": {
+  "1": {
+   "val_S": 0.9261393046100692,
+   "thresholds": {
+    "kaggle": 0.6902406158447266,
+    "banglaqr": 0.9998404085636139
+   },
+   "best_epoch": 6,
+   "epochs_run": 11
+  },
+  "2": {
+   "val_S": 0.9283759495468277,
+   "thresholds": {
+    "kaggle": 0.398945216536522,
+    "banglaqr": 0.8327056169509888
+   },
+   "best_epoch": 4,
+   "epochs_run": 9
+  },
+  "42": {
+   "val_S": 0.9289069236091757,
+   "thresholds": {
+    "kaggle": 0.4648767518401146,
+    "banglaqr": 0.4337378442287445
+   },
+   "best_epoch": 3,
+   "epochs_run": 8
+  }
+ },
+ "best_seed_by_validation_S": 42,
+ "test_metrics_mean_std_over_seeds": {
+  "BanglaQR neutralised test": {
+   "accuracy": {
+    "mean": 0.7465777777777779,
+    "std": 7.698003589194163e-05
+   },
+   "precision": {
+    "mean": 0.9996398343237889,
+    "std": 0.00031191262516995825
+   },
+   "recall_fraud": {
+    "mean": 0.49333333333333335,
+    "std": 0.0
+   },
+   "specificity": {
+    "mean": 0.9998222222222223,
+    "std": 0.00015396007178388325
+   },
+   "f1": {
+    "mean": 0.6606356432949898,
+    "std": 6.81063329252792e-05
+   },
+   "roc_auc": {
+    "mean": 0.7396139614814814,
+    "std": 0.0031681124190720282
+   },
+   "average_precision": {
+    "mean": 0.8132604512958096,
+    "std": 0.0027278835233880486
+   },
+   "recall_provider_gui_url_injection": {
+    "mean": 1.0,
+    "std": 0.0
+   },
+   "recall_payment_redirection": {
+    "mean": 0.0,
+    "std": 0.0
+   }
+  },
+  "Kaggle-clean test": {
+   "accuracy": {
+    "mean": 0.9234444444444444,
+    "std": 0.0045256470787591865
+   },
+   "precision": {
+    "mean": 0.9186240199197875,
+    "std": 0.015520829754992822
+   },
+   "recall_fraud": {
+    "mean": 0.9295555555555556,
+    "std": 0.011334967202488097
+   },
+   "specificity": {
+    "mean": 0.9173333333333332,
+    "std": 0.018278706494473607
+   },
+   "f1": {
+    "mean": 0.9239324435578191,
+    "std": 0.003685418887558506
+   },
+   "roc_auc": {
+    "mean": 0.9773072962962962,
+    "std": 0.0008944250952587648
+   },
+   "average_precision": {
+    "mean": 0.9780719768996456,
+    "std": 0.0009584234735079604
+   },
+   "unseen_host_auc": {
+    "mean": 0.9495140250387627,
+    "std": 0.0016502836430342604
+   },
+   "unseen_host_f1": {
+    "mean": 0.8961006632053296,
+    "std": 0.00384068716496825
+   }
+  }
+ },
+ "files": {
+  "seed1.pt": {
+   "bytes": 28735869,
+   "sha256": "16d12b7da62d766b78b8ffe0ead09987fbab54a97e3dbe54274a21de383ccb25"
+  },
+  "seed2.pt": {
+   "bytes": 28735869,
+   "sha256": "c6a37f4105e2fafc3f07fc152217cba3758cf5a4add7721b4066aaee6b0fd5af"
+  },
+  "seed42.pt": {
+   "bytes": 28735893,
+   "sha256": "bbf94b94f5f0b003c32931dc4c1a13ab68bf31e69902ac19d6904faf7e02d616"
+  }
+ },
+ "inputs": "a web URL or a decoded EMVCo payment-QR string (format detected automatically)",
+ "thresholds": "per input format: 'kaggle' for URLs, 'banglaqr' for payment strings (chosen on validation only)",
+ "best_file": "seed42.pt (highest validation S)"
+}
