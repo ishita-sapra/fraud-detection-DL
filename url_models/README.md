@@ -38,7 +38,7 @@ Every model here reads **only the URL text**. There are no QR images and no fusi
 
 ## R3 improvement (finished)
 
-All decisions use validation only, scored as **ROC-AUC on validation URLs whose host never occurs in training** (unseen-host val AUC; 2,988 of 6,000 val URLs). A change is kept only if it helps on sites the model could not have memorised. During tuning the test split is never loaded. No hand-crafted or dataset-derived features are used; all changes are to the RNN architecture, regularisation and training.
+All decisions use validation only, scored as **ROC-AUC on validation URLs whose host never occurs in training** (unseen-host val AUC; 3,005 of 6,000 val URLs). A change is kept only if it helps on sites the model could not have memorised. During tuning the test split is never loaded. No hand-crafted or dataset-derived features are used; all changes are to the RNN architecture, regularisation and training.
 
 ### 1. Technique ablation (each added to R3 alone, mean of seeds 0 and 1)
 
